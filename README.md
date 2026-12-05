@@ -1,6 +1,6 @@
 # Rebasilisk
 
-A small, dark, local web UI for git: branches, a lane-based commit graph with author avatars, diffs, staging and committing. One Python file (standard library only) and one HTML file. No build step, no dependencies.
+A small local web UI for git. Browse branches and a lane-based commit graph with author avatars, read diffs, stage and commit, and group repositories into workspaces. One Python file (standard library only) and one HTML file: no build step, no dependencies.
 
 > Not affiliated with GitHub, GitLab, GitButler, GitKraken or the Git project. The look is inspired by modern git clients; no code or assets were taken from them.
 
