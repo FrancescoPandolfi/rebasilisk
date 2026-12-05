@@ -1,4 +1,6 @@
-# Rebasilisk
+<p align="center"><img src="rebasilisk-logo-128.png" alt="Rebasilisk logo" width="96" height="96"></p>
+
+<h1 align="center">Rebasilisk</h1>
 
 A small local web UI for git. Browse branches and a lane-based commit graph with author avatars, read diffs, stage and commit, and group repositories into workspaces. One Python file (standard library only) and one HTML file: no build step, no dependencies.
 
