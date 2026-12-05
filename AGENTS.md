@@ -13,3 +13,4 @@ Local web UI for git (branches, commit graph, diffs). Python standard library se
 - The commit graph is laid out in the page (`layoutGraph`), the server only returns commits with parents; see DESIGN.md.
 - Run with `python3 server.py` and check the result in the browser at `http://localhost:8765`.
 - Do not rely on the `dblclick` event for elements that a click re-renders (sidebar branches): the node is replaced between the two clicks and the browser never fires it. Check `e.detail >= 2` in the click handler instead (see `checkoutLeaf`).
+- `macos/` builds the desktop app (`macos/build.sh`); it bundles `server.py` and `index.html`, so rebuild after changing them. `REBASILISK_CONFIG` overrides the config file path.

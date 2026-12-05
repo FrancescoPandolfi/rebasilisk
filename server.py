@@ -16,7 +16,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CONFIG_FILE = os.path.join(HERE, "config.json")
+CONFIG_FILE = os.environ.get("REBASILISK_CONFIG") or os.path.join(HERE, "config.json")
 LOCK = threading.Lock()
 STATE = {"repo": None}                 # repo of the request being handled (set under LOCK)
 CONFIG = {"workspaces": [], "active": None, "recent": []}   # a workspace = a named set of repositories (tabs)
@@ -65,6 +65,7 @@ def load_config():
 
 
 def save_config():
+    os.makedirs(os.path.dirname(os.path.abspath(CONFIG_FILE)), exist_ok=True)
     with open(CONFIG_FILE, "w", encoding="utf-8") as f:
         json.dump({"workspaces": CONFIG["workspaces"], "active": CONFIG["active"], "recent": CONFIG["recent"]}, f, indent=1)
 

@@ -15,6 +15,14 @@ python3 server.py /path/to/repo   # optional: open a repository right away
 
 On macOS you can also double-click `start.command`. Set `PORT=8766` to use another port, `NO_BROWSER=1` to avoid opening a tab.
 
+## macOS app
+
+```bash
+./macos/build.sh --install     # builds Rebasilisk.app and copies it to ~/Applications
+```
+
+A native window (WKWebView) around the same server: Dock icon, Cmd+Q stops the server, links open in your browser. It needs `python3` and the Xcode command line tools to build. The copy inside the app keeps its own workspaces in `~/Library/Application Support/Rebasilisk/`; rebuild to pick up code changes. The app is ad-hoc signed, so the first time use right-click, Open.
+
 ## What it does
 
 - Workspaces: named sets of repositories, each repository a tab; a welcome screen to open one when a workspace is empty

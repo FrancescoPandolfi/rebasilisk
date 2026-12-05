@@ -5,3 +5,5 @@ __pycache__/
 *.pyc
 # macOS
 .DS_Store
+# macOS app build output
+build/
