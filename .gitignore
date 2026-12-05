@@ -1,0 +1,7 @@
+# local state: workspaces and the repositories you opened
+config.json
+# python
+__pycache__/
+*.pyc
+# macOS
+.DS_Store

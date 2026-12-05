@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rebasilisk</title>
+<link rel="icon" type="image/png" sizes="16x16" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAACy0lEQVR4nMWTX0hTYRjG3+87/+bOzjkzZzqNRQn2l7yIbirwKoqIpUQR/WEZIkQIhUQRQUhdKEZUmJUXRUQXURQiFCXkjV4YllA0W7U1a6ltuk3PztnOzvm+Exs1uuyqnovn5uX98bw8vAD/W6hgG9vauNderw3BoA2hkOPQ5Qt7nYq0mUGYN01rcjr87fnT3luhhu3bBS2ZpDwhlORyKHT7tsoWAHNeL7N2HVCfb6tScaL1oauqslHiBSjjOHAqMniWek47XO0XHzcdvLzq1CkpoWlAfyXABXPoOhfc15mnFZ6evFtq/BH7rqXmk8QgFkxHvox/fB+8ISiyuGfwwVHGaYurZJkrF0VUAoR6etSG3ktHsg4+EB2f6HjXdb0mqS6qszOzb6c+RYYEUVyCAaUxRlKw95I20tWVUvkUKQHqz5/ZQa386ex8UqOGuabicHN7Ip4wI58jH2ye3xz7HH2ia5n6ePzbWEvfwK7+q+HuBlonFHbZgpGsvsVgsRsQEsuqq1otTQ/n5tNDQrlSGV9I1knl8k4Q+F1ypXc953QmIINXK3r1tRLAtmgQLPLJymZfqdHoo3xGjUm+5TdzmcwMBjSsW0SbfD3ud0kebvDcgTf9fpCUFbuZUo3LAwEH9kjHMMduA4w9giJv4twyYJYFm5CwpWojgBEILnn47JKJFtPEw/ufbemGuy25YgJOlm0KNA0Mo9uUjBkLiwN6IrECqN3srK2ps438KGbQlLqY8XNu490cEdLL9Lco9vsEnVLXtMtzFzo77/xRL/WdON6XnfnxAgDWIowHwKaav+N+NzQdr1hZnZAAIFsEODE2fUZccZ08iVJIw2UIY4tQ5uuV62987W0vEYIplhVmCdDawPmAY2zB5PM5KNZYBBTEayzRMMUiFaziwDDQho4OMUXUezwRJvgcSaeRGho1WYkVuTzvUP7Fq/2FfgLGLz53Mlw1gwAAAABJRU5ErkJggg==">
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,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">
+<style>
+:root {
+  /* ===== GitButler-style tokens. Rationale and rules live in DESIGN.md ===== */
+  /* surfaces: canvas < panel < raised */
+  --canvas:#111110; --panel:#181817; --panel2:#201f1e; --raised:#272625;
+  --line:#2c2b29; --line-strong:#3a3836; --hover:#242322;
+  /* text */
+  --text:#ebe9e6; --muted:#8e8a85; --faint:#615e5a;
+  /* brand / selection: teal */
+  --accent:#3cb5a8; --accent-fg:#7fe3d6; --accent-soft:rgba(60,181,168,.16); --accent-line:rgba(60,181,168,.45);
+  /* status */
+  --green:#4cc38a; --red:#f0566a; --amber:#e8a13a; --blue:#6aa9ff; --purple:#b794f6;
+  /* diff */
+  --addbg:#0f3a31; --addgutter:#0d4a3c; --addfg:#9ff0cf;
+  --delbg:#43192a; --delgutter:#64202f; --delfg:#ffb4c0;
+  --hunkbg:#222221;
+  /* secondary tokens (so the light theme can override them) */
+  --text2:#c9c6c2; --body:#b3afaa; --gutter:#151514; --scroll:#34322f; --scroll-h:#46433f;
+  --wip-fg:#f3c477; --pill-local-fg:#a9cdff; --pill-remote-fg:#cdb6fa;
+  --add-gutter-fg:#7fd8b6; --del-gutter-fg:#ff9aab; --on-accent:#06231f;
+  --toast-bg:#272625; --toast-fg:#ffffff; --shadow:#0009;
+  /* shape */
+  --r-panel:12px; --r-ctl:6px; --gap:8px;
+  /* legacy aliases (JS-generated markup and old CSS still use these) */
+  --bg:var(--canvas);
+}
+[hidden] { display:none !important; }
+* { box-sizing:border-box; }
+html, body { height:100%; }
+body { margin:0; background:var(--canvas); color:var(--text); overflow:hidden;
+  font:12.5px/1.4 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif; -webkit-font-smoothing:antialiased; }
+::-webkit-scrollbar { width:10px; height:10px; }
+::-webkit-scrollbar-thumb { background:var(--scroll); border-radius:10px; border:3px solid transparent; background-clip:content-box; }
+::-webkit-scrollbar-thumb:hover { background:var(--scroll-h); background-clip:content-box; border:3px solid transparent; }
+button, input, select { font:inherit; color:inherit; }
+.muted { color:var(--muted); }
+.small { font-size:11.5px; }
+.hash { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--muted); }
+.ad { color:var(--green); }
+.de { color:var(--red); }
+/* dotted canvas: the signature GitButler empty-state background */
+.empty-state { padding:40px 16px; color:var(--muted); text-align:center;
+  background-image:radial-gradient(circle, #ffffff12 1px, transparent 1.2px); background-size:14px 14px; min-height:160px; }
+.none { padding:4px 12px 6px 34px; color:var(--faint); font-size:11.5px; }
+
+/* app shell: panels float on the canvas with a gutter */
+.shell { display:flex; height:100vh; }
+.app { display:flex; flex-direction:column; flex:1; min-width:0; height:100vh; padding:var(--gap) var(--gap) var(--gap) 0; gap:var(--gap); }
+
+/* ---------- icon rail (far left, 48px) ---------- */
+/* rail geometry: the logo is centered on the tab row (8px + 15px) and the first button on the toolbar (46px + 23px) */
+.rail { flex:none; width:48px; display:flex; flex-direction:column; align-items:center; gap:6px; padding:7px 0 10px; }
+.rail .logo-img { width:32px; height:32px; border-radius:8px; margin-bottom:7px; }
+.rail-sp { flex:1; }
+.rbtn { width:34px; height:34px; display:grid; place-items:center; border-radius:10px; border:1px solid transparent; background:transparent; color:var(--muted); cursor:pointer; padding:0; }
+.rbtn svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.rbtn:hover { background:var(--hover); color:var(--text); }
+.rbtn.on { background:rgba(232,161,58,.16); border-color:rgba(232,161,58,.3); color:var(--amber); }
+
+/* ---------- tabs (one per repository) ---------- */
+.tabs { display:flex; align-items:center; gap:4px; height:30px; padding:0; overflow-x:auto; flex:none; }
+.tab { display:flex; align-items:center; gap:8px; max-width:240px; height:28px; padding:0 8px 0 12px; border-radius:var(--r-ctl);
+  background:transparent; border:1px solid transparent; color:var(--muted); cursor:pointer; white-space:nowrap; font-size:12px; }
+.tab:hover { color:var(--text); background:var(--hover); }
+.tab.on { background:var(--panel2); border-color:var(--line); color:var(--text); }
+.tab .tname { overflow:hidden; text-overflow:ellipsis; max-width:180px; }
+.tab .tclose { padding:0 4px; border-radius:4px; color:var(--faint); line-height:1; }
+.tab .tclose:hover { color:var(--text); background:var(--raised); }
+.tab-add { flex:none; width:28px; height:28px; border-radius:var(--r-ctl); border:1px solid transparent; background:transparent; color:var(--muted); cursor:pointer; font-size:16px; line-height:1; }
+.tab-add:hover { background:var(--hover); color:var(--text); }
+
+/* ---------- workspace switcher ---------- */
+.ws-btn { flex:none; display:flex; align-items:center; gap:6px; height:28px; padding:0 6px 0 9px; margin-right:6px; border-radius:var(--r-ctl); border:1px solid var(--line); background:var(--panel2); color:var(--text); cursor:pointer; font-size:12px; font-weight:600; }
+.ws-btn:hover { background:var(--raised); border-color:var(--line-strong); }
+.ws-btn[aria-expanded="true"] { background:var(--raised); border-color:var(--line-strong); }
+.ws-btn > svg { width:15px; height:15px; fill:none; stroke:var(--accent-fg); stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+.ws-btn .wname { max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ws-btn .vcaret { width:12px; height:12px; }
+.ws-btn[aria-expanded="true"] .vcaret { transform:rotate(180deg); }
+#wspop { position:fixed; z-index:70; width:270px; max-height:min(70vh, 460px); display:flex; flex-direction:column; background:var(--panel2); border:1px solid var(--line-strong); border-radius:10px; box-shadow:0 12px 32px var(--shadow); overflow:hidden; }
+.ws-h { padding:10px 12px 4px; font-size:11px; color:var(--muted); }
+.ws-l { overflow:auto; padding:0 6px 6px; }
+.ws-i { display:flex; align-items:center; gap:6px; height:32px; padding:0 4px 0 10px; border-radius:6px; cursor:pointer; }
+.ws-i:hover { background:var(--hover); }
+.ws-i.cur { background:var(--accent-soft); color:var(--accent-fg); font-weight:600; }
+.ws-i .wn { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ws-i .wc { color:var(--muted); font-size:11px; font-weight:400; }
+.ws-i .wa { display:none; padding:2px 6px; border-radius:4px; color:var(--muted); font-weight:400; }
+.ws-i:hover .wa { display:block; }
+.ws-i .wa:hover { background:var(--raised); color:var(--text); }
+.ws-new { display:flex; gap:6px; padding:8px; border-top:1px solid var(--line); }
+.ws-new input { flex:1; min-width:0; height:30px; padding:0 9px; border:1px solid var(--line-strong); border-radius:8px; background:var(--canvas); color:var(--text); outline:0; }
+.ws-new input:focus { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); }
+
+/* ---------- welcome screen (no repository open in this workspace) ---------- */
+.welcome { display:none; flex:1; min-height:0; overflow:auto; align-items:center; justify-content:center; padding:24px 16px;
+  background:var(--panel) radial-gradient(circle, #ffffff12 1px, transparent 1.2px) 0 0/14px 14px; border:1px solid var(--line); border-radius:var(--r-panel); }
+:root[data-theme="light"] .welcome { background:var(--panel) radial-gradient(circle, #00000018 1px, transparent 1.2px) 0 0/14px 14px; }
+.app.empty .toolbar, .app.empty .layout { display:none; }
+.app.empty .welcome { display:flex; }
+.wel-card { width:min(460px, 100%); display:flex; flex-direction:column; align-items:stretch; gap:12px; margin:auto; }
+.wel-head { display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; margin-bottom:6px; }
+.wel-logo { width:64px; height:64px; border-radius:14px; }
+.wel-head h1 { margin:6px 0 0; font-size:18px; font-weight:600; }
+.wel-head p { margin:0; color:var(--muted); }
+.wel-primary { display:flex; align-items:center; justify-content:center; gap:8px; height:38px; border-radius:var(--r-ctl); border:1px solid var(--accent); background:var(--accent); color:var(--on-accent); font-weight:600; cursor:pointer; }
+.wel-primary:hover { filter:brightness(1.08); }
+.wel-primary svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.wel-path { display:flex; gap:6px; }
+.wel-path input { flex:1; min-width:0; height:34px; padding:0 10px; border:1px solid var(--line-strong); border-radius:8px; background:var(--canvas); color:var(--text); outline:0; }
+.wel-path input:focus { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); }
+.wel-path .btn { height:34px; padding:0 14px; }
+.wel-sec { margin-top:8px; font-size:11px; color:var(--muted); }
+.wel-list { display:flex; flex-direction:column; gap:4px; }
+.wel-item { display:flex; flex-direction:column; gap:1px; padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:var(--panel2); cursor:pointer; min-width:0; }
+.wel-item:hover { background:var(--raised); border-color:var(--line-strong); }
+.wel-item b { font-weight:600; }
+.wel-item span { color:var(--muted); font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* ---------- toolbar ---------- */
+.toolbar { display:flex; align-items:center; gap:6px; height:46px; padding:0 10px; background:var(--panel); border:1px solid var(--line); border-radius:var(--r-panel); flex:none; }
+.brand { display:flex; align-items:center; gap:8px; font-weight:600; letter-spacing:.01em; padding:0 6px 0 2px; }
+.logo-img { width:40px; height:40px; flex:none; border-radius:10px; }
+.tbox { display:flex; flex-direction:column; justify-content:center; min-width:110px; max-width:240px; padding:3px 10px; border-radius:var(--r-ctl); background:none; border:0; text-align:left; }
+.tbox .lab { font-size:10px; color:var(--muted); }
+.tbox .val { font-weight:600; font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tbox.pick { cursor:pointer; border:1px solid transparent; }
+.tbox.pick:hover { background:var(--hover); }
+.tbox.pick[aria-expanded="true"] { background:var(--panel2); border-color:var(--line); }
+.vrow { display:flex; align-items:center; gap:8px; min-width:0; }
+.vcaret { flex:none; width:14px; height:14px; fill:none; stroke:var(--muted); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; transition:transform .12s; }
+.tbox.pick[aria-expanded="true"] .vcaret { transform:rotate(180deg); }
+/* branch picker popover */
+#bpop { position:fixed; z-index:70; width:300px; max-height:min(70vh, 520px); display:flex; flex-direction:column; background:var(--panel2); border:1px solid var(--line-strong); border-radius:10px; box-shadow:0 12px 32px var(--shadow); overflow:hidden; }
+.bp-s { display:flex; align-items:center; gap:8px; margin:8px; padding:0 10px; height:34px; flex:none; border:1px solid var(--line-strong); border-radius:8px; background:var(--canvas); color:var(--muted); }
+.bp-s:focus-within { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); }
+.bp-s svg { flex:none; width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.bp-s input { flex:1; min-width:0; border:0; outline:0; background:transparent; color:var(--text); }
+.bp-l { overflow:auto; padding:0 6px 8px; }
+.bp-i { display:flex; align-items:center; gap:9px; height:30px; padding:0 10px; border-radius:6px; cursor:pointer; white-space:nowrap; }
+.bp-i.sel { background:var(--hover); }
+.bp-i.cur { background:var(--accent-soft); color:var(--accent-fg); font-weight:600; }
+.bp-ic { flex:none; display:grid; place-items:center; width:15px; height:15px; color:var(--muted); }
+.bp-i.cur .bp-ic { color:var(--accent-fg); }
+.bp-ic svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.bp-n { overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.bp-h { padding:8px 10px 4px; font-size:11px; color:var(--muted); }
+.bp-none { padding:14px 10px; color:var(--faint); text-align:center; }
+.tsep { width:1px; height:22px; background:var(--line); margin:0 6px; }
+.tbtn { display:flex; flex-direction:row; align-items:center; justify-content:center; gap:6px; height:30px; padding:0 11px; border-radius:var(--r-ctl);
+  border:1px solid var(--line); background:var(--panel2); cursor:pointer; color:var(--text); font-size:12px; }
+.tbtn:hover { background:var(--raised); border-color:var(--line-strong); }
+.tbtn:active { background:var(--hover); }
+.tbtn .ic { display:grid; place-items:center; width:17px; height:17px; color:var(--accent-fg); }
+.tbtn .ic svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.spacer { flex:1; }
+.compare { display:flex; align-items:center; gap:6px; background:var(--panel2); border:1px solid var(--line); border-radius:var(--r-ctl); padding:3px 6px; margin-right:6px; }
+select { background:var(--canvas); border:1px solid var(--line); border-radius:var(--r-ctl); padding:3px 6px; max-width:150px; }
+.btn { background:var(--panel2); border:1px solid var(--line); border-radius:var(--r-ctl); padding:3px 10px; cursor:pointer; font-size:12px; }
+.btn:hover { background:var(--raised); border-color:var(--line-strong); }
+
+/* ---------- layout: three floating panels ---------- */
+.layout { flex:1; display:grid; grid-template-columns:var(--wl,250px) var(--gap) minmax(320px,1fr) var(--gap) var(--wr,440px); min-height:0; }
+/* column resize handles live in the gutters between the three panels */
+.col-rs { cursor:ew-resize; position:relative; }
+.col-rs::after { content:""; position:absolute; top:50%; left:50%; width:3px; height:44px; margin:-22px 0 0 -1.5px; border-radius:3px; background:var(--line-strong); opacity:0; transition:opacity .12s; }
+.col-rs:hover::after, .col-rs.drag::after { opacity:1; background:var(--accent); }
+.sidebar, .graph-pane, .right { display:flex; flex-direction:column; min-height:0; min-width:0; overflow:hidden;
+  background:var(--panel); border:1px solid var(--line); border-radius:var(--r-panel); }
+.graph-pane { --gw:2; }
+.gv { flex:1; display:flex; flex-direction:column; min-height:0; }
+
+/* ---------- sidebar ---------- */
+.filter { padding:8px 10px; border-bottom:1px solid var(--line); }
+.filter input { width:100%; background:var(--canvas); border:1px solid var(--line); border-radius:var(--r-ctl); padding:5px 9px; outline:none; }
+.filter input:focus { border-color:var(--accent-line); }
+.side-scroll { overflow:auto; flex:1; min-height:0; padding:4px 0 12px; }
+/* accordion: each sidebar section is a bordered card; open ones share the height, each body scrolls alone */
+.acc-wrap { flex:1; min-height:0; display:flex; flex-direction:column; gap:6px; padding:8px; overflow:hidden; }
+.acc { display:flex; flex-direction:column; min-height:0; flex:none; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+.acc.open { flex:1 1 0; min-height:76px; }
+.acc.open.empty { flex:none; min-height:0; }
+.acc-b { flex:1 1 auto; overflow:auto; min-height:0; padding:4px 0 6px; }
+.acc-rs { flex:none; height:7px; cursor:ns-resize; border-top:1px solid var(--line); position:relative; }
+.acc-rs::after { content:""; position:absolute; left:50%; top:2px; width:28px; height:3px; margin-left:-14px; border-radius:3px; background:var(--line-strong); }
+.acc-rs:hover, .acc-rs.drag { background:var(--accent-soft); }
+.acc-rs:hover::after, .acc-rs.drag::after { background:var(--accent); }
+.sec-h { display:flex; align-items:center; gap:6px; padding:7px 10px; font-size:11.5px; font-weight:600; color:var(--muted); cursor:pointer; user-select:none; flex:none; }
+.acc.open > .sec-h { border-bottom:1px solid var(--line); color:var(--text); }
+.sec-h:hover { color:var(--text); background:var(--hover); }
+.cnt { margin-left:auto; background:var(--raised); color:var(--muted); border-radius:999px; padding:0 7px; font-size:10.5px; }
+.caret { width:10px; flex:none; color:var(--faint); font-size:10px; text-align:center; }
+.tnode { display:flex; align-items:center; gap:7px; height:26px; padding-right:8px; margin:0 6px; border-radius:var(--r-ctl); cursor:pointer; white-space:nowrap; min-width:0; }
+.tnode:hover { background:var(--hover); }
+.tnode.active { background:var(--accent-soft); color:var(--accent-fg); }
+.tnode.folder { color:var(--text2); }
+.tnode.current { background:var(--panel2); }
+.tnode.current .lname { font-weight:600; }
+.tnode.remote .lname { color:var(--muted); }
+.lname { overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.bdot { width:7px; height:7px; border-radius:50%; background:#4d4a46; flex:none; }
+.tnode.current .bdot { background:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+.check { margin-left:auto; color:var(--accent); font-size:12px; }
+.fold-ic { width:12px; flex:none; text-align:center; color:var(--muted); }
+
+/* ---------- graph ---------- */
+.grow { display:grid; grid-template-columns:var(--c-refs,190px) var(--c-graph,min(calc(var(--gw, 2) * 18px + 14px), 260px)) minmax(0,1fr) var(--c-date,96px) var(--c-author,130px) var(--c-sha,70px); align-items:center; height:30px; line-height:30px; white-space:nowrap; font-size:12.5px; padding-right:10px; min-width:0; }
+.gh { height:28px; font-size:10.5px; color:var(--muted); background:var(--panel); border-bottom:1px solid var(--line); }
+.gh > div { padding-left:6px; position:relative; }
+/* column resize handles in the table header: right edge for refs/graph, left edge for date/author/commit */
+.th-rs { position:absolute; top:0; bottom:0; width:9px; cursor:col-resize; z-index:2; }
+.th-rs[data-dir="1"] { right:-4px; }
+.th-rs[data-dir="-1"] { left:-5px; }
+.th-rs::after { content:""; position:absolute; top:7px; bottom:7px; left:4px; width:1px; background:var(--line); }
+.th-rs:hover::after, .th-rs.drag::after { background:var(--accent); width:2px; left:3px; top:3px; bottom:3px; }
+.grow.commit { cursor:pointer; }
+.grow.commit:hover { background:var(--hover); }
+.grow.active, .grow.commit.active { background:var(--accent-soft); box-shadow:inset 2px 0 0 var(--accent); }
+.grow.wip { background:rgba(232,161,58,.07); cursor:pointer; }
+.grow.wip:hover { background:rgba(232,161,58,.13); }
+.grow.wip.active { background:rgba(232,161,58,.18); box-shadow:inset 2px 0 0 var(--amber); }
+.refs { display:flex; justify-content:flex-start; align-items:center; gap:4px; overflow:hidden; min-width:0; padding:0 8px 0 6px; }
+.graph { position:relative; align-self:stretch; clip-path:inset(-1px 0 -1px 0); }
+.graph svg { position:absolute; left:0; top:0; width:100%; height:100%; overflow:visible; fill:none; stroke-width:2; stroke-linejoin:round; }
+/* commit node: author avatar inside a ring in the lane color */
+.gnode { position:absolute; top:4px; width:22px; height:22px; margin-left:-11px; box-sizing:border-box; border:2px solid var(--nc, var(--accent)); border-radius:50%; overflow:hidden; background:var(--panel); }
+.gnode .avatar { width:100%; height:100%; border-radius:50%; font-size:8px; }
+.gnode.wip { border-style:dashed; border-color:var(--amber); background:rgba(232,161,58,.14); }
+.grow.flash { animation:rowflash 1.5s ease-out; }
+@keyframes rowflash { 0% { background:color-mix(in srgb, var(--accent) 45%, transparent); } 100% { background:var(--accent-soft); } }
+.rline { flex:1 1 8px; min-width:4px; height:1px; opacity:.5; margin-left:2px; }
+.gn { font-size:15px; }
+.msg { overflow:hidden; text-overflow:ellipsis; min-width:0; padding-right:10px; }
+.wipcount { margin-left:6px; background:rgba(232,161,58,.18); color:var(--wip-fg); border-radius:999px; padding:0 7px; font-size:11px; }
+.date { color:var(--muted); font-size:11.5px; }
+.auth { display:flex; align-items:center; gap:6px; overflow:hidden; color:var(--muted); font-size:11.5px; min-width:0; }
+.aname { overflow:hidden; text-overflow:ellipsis; }
+.sha { color:var(--muted); font-family:ui-monospace,Menlo,monospace; font-size:11.5px; }
+.avatar { line-height:1; text-align:center; position:relative; overflow:hidden; width:18px; height:18px; border-radius:50%; display:grid; place-items:center; font-size:9px; font-weight:700; color:#0b0d10; flex:none; }
+.avatar img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:var(--panel2); }
+.avatar.lg { width:30px; height:30px; font-size:12px; }
+.rbadge { --bc:var(--accent); display:inline-flex; align-items:center; gap:5px; max-width:100%; min-width:0; height:20px; padding:0 7px; border-radius:5px; font-size:11.5px; font-weight:500; line-height:18px; white-space:nowrap;
+  background:color-mix(in srgb, var(--bc) 22%, transparent); border:1px solid color-mix(in srgb, var(--bc) 42%, transparent); color:color-mix(in srgb, var(--bc) 62%, var(--text)); cursor:default; }
+.rbadge .rb-n { overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.rbadge svg { flex:none; width:12px; height:12px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; opacity:.92; }
+.rbadge.head { font-weight:700; }
+.rbadge.more { flex:none; padding:0 6px; }
+#tip { position:fixed; z-index:60; display:none; pointer-events:none; background:var(--toast-bg); color:var(--toast-fg); border:1px solid var(--line-strong); border-radius:6px; padding:6px 10px;
+  font-size:12px; line-height:1.45; white-space:pre-line; max-width:480px; box-shadow:0 6px 20px var(--shadow); }
+
+/* ---------- diff (center, replaces the graph) ---------- */
+.diff-pane { flex:1; display:flex; flex-direction:column; min-height:0; background:var(--panel); }
+.diff-head { display:flex; align-items:center; gap:12px; padding:9px 14px; border-bottom:1px solid var(--line); }
+.diff-title { flex:1; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+.diff-stats { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:600; flex:none; }
+#diffBody { flex:1; overflow:auto; min-height:0; padding:8px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; line-height:19px; }
+.file-h { position:sticky; top:-8px; z-index:2; display:flex; justify-content:space-between; gap:10px; padding:8px 12px; margin-top:10px; background:var(--panel2); border:1px solid var(--line);
+  border-radius:var(--r-ctl); font:600 12.5px -apple-system,"Inter","Segoe UI",sans-serif; }
+.file-h:first-child { margin-top:0; }
+.fstats { display:flex; gap:8px; font-size:12px; }
+/* each hunk is a closed rounded card: .hunkcard > .hunk (header, click to collapse) + .ln lines */
+.hunkcard { margin:8px 0 0; border:1px solid var(--line); border-radius:var(--r-ctl); overflow:hidden; }
+.hunk { display:flex; align-items:center; gap:6px; padding:3px 10px; background:var(--hunkbg); color:var(--muted); cursor:pointer; user-select:none; }
+.hunk:hover { color:var(--text); }
+.hcaret { width:10px; flex:none; font-size:10px; color:var(--faint); text-align:center; }
+.hunkcard.collapsed .hcaret { transform:rotate(-90deg); }
+.hunkcard.collapsed > :not(.hunk) { display:none; }
+.meta { padding:0 12px; color:var(--muted); }
+.ln { display:grid; grid-template-columns:44px 44px 22px 1fr; white-space:pre; }
+.ln .gt { text-align:right; padding-right:8px; color:var(--faint); background:var(--gutter); user-select:none; }
+.ln .sg { text-align:center; user-select:none; }
+.ln .cd { padding-right:16px; }
+.ln.ctx .cd { color:var(--text2); }
+.ln.add { background:var(--addbg); } .ln.add .cd, .ln.add .sg { color:var(--addfg); } .ln.add .gt { background:var(--addgutter); color:var(--add-gutter-fg); }
+.ln.del { background:var(--delbg); } .ln.del .cd, .ln.del .sg { color:var(--delfg); } .ln.del .gt { background:var(--delgutter); color:var(--del-gutter-fg); }
+
+/* ---------- right column: fixed header, resizer, file list ---------- */
+.d-head { flex:0 0 auto; height:210px; overflow:auto; padding:14px 16px 8px; }
+.d-resizer { flex:0 0 5px; cursor:ns-resize; background:transparent; border-top:1px solid var(--line); }
+.d-resizer:hover, .d-resizer.drag { background:var(--accent); }
+.d-files { flex:1; min-height:0; overflow:auto; }
+.d-subj { font-size:14.5px; font-weight:600; line-height:1.35; margin-bottom:8px; }
+.d-body { white-space:pre-wrap; color:var(--body); margin-bottom:12px; }
+.d-person { display:flex; align-items:center; gap:10px; margin:10px 0; }
+.d-who { flex:1; min-width:0; }
+.d-name { font-weight:600; }
+.files-h { display:flex; justify-content:space-between; align-items:center; padding:7px 16px; background:var(--panel2); border-top:1px solid var(--line); border-bottom:1px solid var(--line); font-size:11px; color:var(--muted); cursor:pointer; }
+.files-h:hover { color:var(--text); }
+.frow { display:flex; align-items:center; gap:8px; padding:5px 10px; margin:1px 6px; border-radius:var(--r-ctl); cursor:pointer; min-width:0; }
+.frow:hover { background:var(--hover); }
+.frow.active { background:var(--accent-soft); }
+.fpath { flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.fname { font-weight:600; }
+.fdir { color:var(--muted); font-size:11px; }
+.fstat { display:flex; gap:6px; font-size:11.5px; flex:none; }
+/* status badge = small tinted square, like GitButler's file-status icon */
+.badge-st { flex:none; width:18px; height:18px; border-radius:var(--r-ctl); display:grid; place-items:center; font-size:10px; font-weight:700; background:rgba(142,138,133,.18); color:var(--muted); }
+.st-M { background:rgba(232,161,58,.16); color:var(--amber); }
+.st-A, .st-C { background:rgba(76,195,138,.16); color:var(--green); }
+.st-D { background:rgba(240,86,106,.16); color:var(--red); }
+.st-R { background:rgba(106,169,255,.16); color:var(--blue); }
+
+#toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:var(--toast-bg); color:var(--toast-fg); border:1px solid var(--line-strong);
+  padding:9px 16px; border-radius:10px; display:none; box-shadow:0 10px 30px var(--shadow); max-width:80%; }
+
+/* ---------- status chip (file header, "Modified" etc.) ---------- */
+.chip { flex:none; padding:0 8px; border-radius:var(--r-ctl); font:600 11px/18px -apple-system,"Inter","Segoe UI",sans-serif; border:1px solid transparent; }
+.chip-M { background:rgba(232,161,58,.16); border-color:rgba(232,161,58,.35); color:var(--amber); }
+.chip-A { background:rgba(76,195,138,.16); border-color:rgba(76,195,138,.35); color:var(--green); }
+.chip-D { background:rgba(240,86,106,.16); border-color:rgba(240,86,106,.35); color:var(--red); }
+.chip-R { background:rgba(106,169,255,.16); border-color:rgba(106,169,255,.35); color:var(--blue); }
+.file-h .fh-l { display:flex; align-items:center; gap:8px; min-width:0; }
+.file-h .fh-l > span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* ---------- stage checkbox ---------- */
+.stg { flex:none; width:14px; height:14px; margin:0; accent-color:var(--accent); cursor:pointer; }
+
+/* ---------- branch card (right column header in the working-tree view) ---------- */
+.bcard { display:flex; flex-direction:column; gap:8px; padding:12px; background:var(--panel2); border:1px solid var(--line); border-radius:10px; }
+.bcard-h { display:flex; align-items:center; gap:8px; min-width:0; }
+.bcard-ic { flex:none; width:22px; height:22px; display:grid; place-items:center; border-radius:var(--r-ctl); background:var(--accent-soft); color:var(--accent-fg); font-size:13px; }
+.bcard-t { font-weight:600; font-size:13.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.bcard-s { color:var(--muted); font-size:11.5px; }
+.cmsg { width:100%; resize:none; background:var(--canvas); border:1px solid var(--line); border-radius:var(--r-ctl); padding:6px 9px; outline:none; font:inherit; }
+.cmsg:focus { border-color:var(--accent-line); }
+.bcard-f { display:flex; gap:6px; align-items:center; }
+.btn.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:600; }
+.btn.primary:hover { filter:brightness(1.08); }
+.btn:disabled { opacity:.45; cursor:default; filter:none; }
+
+/* ---------- light theme: same tokens, new values (toggle: rail, bottom) ---------- */
+:root[data-theme="light"] {
+  --canvas:#ebeae7; --panel:#f8f7f5; --panel2:#f0efec; --raised:#e4e2de;
+  --line:#dad7d2; --line-strong:#c4c0ba; --hover:#eae8e4;
+  --text:#1d1c1a; --muted:#6b6761; --faint:#a29d96;
+  --accent:#1f9b8e; --accent-fg:#0d7a6f; --accent-soft:rgba(31,155,142,.13); --accent-line:rgba(31,155,142,.5);
+  --green:#188a59; --red:#d23a52; --amber:#b86e00; --blue:#2f6fd0; --purple:#7a4fc4;
+  --addbg:#dcf3e8; --addgutter:#bfe8d4; --addfg:#0e5a3e;
+  --delbg:#fbe1e6; --delgutter:#f5c3cc; --delfg:#8f1f33;
+  --hunkbg:#ebeae7;
+  --text2:#3a3835; --body:#55514d; --gutter:#f1efec; --scroll:#cfcbc6; --scroll-h:#b9b4ae;
+  --wip-fg:#8a5a00; --pill-local-fg:#2457a6; --pill-remote-fg:#6b3fb5;
+  --add-gutter-fg:#1a6b4d; --del-gutter-fg:#9b2a3d; --on-accent:#ffffff;
+  --toast-bg:#1d1c1a; --toast-fg:#ffffff; --shadow:#0003;
+}
+:root[data-theme="light"] .empty-state { background-image:radial-gradient(circle, #00000018 1px, transparent 1.2px); }
+</style>
+</head>
+<body>
+<div class="shell">
+<nav class="rail" id="rail">
+  <img class="logo-img" src="data:image/png;base64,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" alt="Rebasilisk" width="32" height="32">
+  <button class="rbtn on" id="railGraph" title="Commit graph"><svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 7v10M6 12h6a4 4 0 0 0 4-0"/></svg></button>
+  <button class="rbtn" id="railOpen" title="Open a repository"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+  <button class="rbtn" id="railRefresh" title="Refresh"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+  <div class="rail-sp"></div>
+  <button class="rbtn" id="railTheme" title="Toggle light / dark theme"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+</nav>
+<div class="app">
+  <nav class="tabs" id="tabs"></nav>
+
+  <header class="toolbar">
+    <button class="tbox pick" id="branchBtn" aria-haspopup="listbox" aria-expanded="false" title="Switch branch">
+      <span class="lab">branch</span>
+      <span class="vrow"><span class="val" id="curBranch">no repo</span><svg class="vcaret" viewBox="0 0 24 24"><path d="M7 14l5-5 5 5"/></svg></span>
+    </button>
+    <div class="tsep"></div>
+    <button class="tbtn" id="fetchBtn"><span class="ic"><svg viewBox="0 0 24 24"><path d="M7 17.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4.5 4.5 0 0 1 0 9"/><path d="M12 11v9M8.5 16.5l3.5 3.5 3.5-3.5"/></svg></span>Fetch</button>
+    <button class="tbtn" id="pullBtn"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v13M6 10l6 6 6-6M5 21h14"/></svg></span>Pull</button>
+    <button class="tbtn" id="pushBtn"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 21V8M6 14l6-6 6 6M5 3h14"/></svg></span>Push</button>
+    <button class="tbtn" id="newBranchBtn"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="9" r="2.2"/><path d="M6 7.2v9.6M18 11.2c0 4-6 3-12 5.6"/></svg></span>Branch</button>
+    <div class="spacer"></div>
+    <div class="compare" title="Shows what B adds relative to the common base with A">
+      <span class="muted small">Compare</span>
+      <select id="cmpA"></select>
+      <span class="muted">→</span>
+      <select id="cmpB"></select>
+      <button class="btn" id="cmpBtn">Diff</button>
+    </div>
+    <button class="tbtn" id="refresh"><span class="ic"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></span>Refresh</button>
+  </header>
+
+  <section class="welcome" id="welcome"></section>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <div class="filter"><input id="filter" placeholder="Filter branches"></div>
+      <div class="acc-wrap" id="side"></div>
+    </aside>
+
+    <div class="col-rs" id="rsL" data-side="l" title="Drag to resize, double-click to reset"></div>
+    <section class="graph-pane">
+      <div id="graphView" class="gv">
+        <div class="grow gh"><div>Branch / tag<span class="th-rs" data-col="refs" data-dir="1"></span></div><div>Graph<span class="th-rs" data-col="graph" data-dir="1"></span></div><div>Commit message</div><div>Date<span class="th-rs" data-col="date" data-dir="-1"></span></div><div>Author<span class="th-rs" data-col="author" data-dir="-1"></span></div><div>Commit<span class="th-rs" data-col="sha" data-dir="-1"></span></div></div>
+        <div class="side-scroll" id="log" style="padding:0"></div>
+      </div>
+      <div id="diffView" class="diff-pane" hidden>
+        <div class="diff-head">
+          <button class="btn" id="backBtn">← Commits</button>
+          <div class="diff-title" id="diffTitle"></div>
+          <div class="diff-stats" id="diffStats"></div>
+        </div>
+        <div id="diffBody"></div>
+      </div>
+    </section>
+
+    <div class="col-rs" id="rsR" data-side="r" title="Drag to resize, double-click to reset"></div>
+    <section class="right">
+      <div class="d-head" id="dhead"><div class="empty-state">Select a commit, or the uncommitted changes row.</div></div>
+      <div class="d-resizer" id="dres" title="Drag to resize"></div>
+      <div class="d-files" id="dfiles"></div>
+    </section>
+  </main>
+</div>
+</div>
+<div id="toast"></div>
+
+<script>
+try { document.documentElement.dataset.theme = localStorage.getItem("theme") === "light" ? "light" : "dark"; } catch (e) {}
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LANES = ["#6aa9ff","#4cc38a","#e8a13a","#f0566a","#b794f6","#3cb5a8","#ff8a9b","#d2b4ff"];
+const GLOBAL = ["/api/repos", "/api/open", "/api/close", "/api/pick", "/api/workspace-create", "/api/workspace-switch", "/api/workspace-rename", "/api/workspace-delete"];
+const state = { repo: null, logRef: null, sel: null, status: null, extras: {stashes:[], tags:[]}, branches: [],
+                collapsed: new Set(), filter: "", title: "" };
+const ACC_KEYS = ["local", "remote", "stash", "tags"];
+state.accH = {};
+try {
+  const open = JSON.parse(localStorage.getItem("accOpen") || '["local"]');
+  for (const k of ACC_KEYS) if (!open.includes(k)) state.collapsed.add("sec:" + k);
+  state.accH = JSON.parse(localStorage.getItem("accH") || "{}");
+} catch (e) { for (const k of ACC_KEYS.slice(1)) state.collapsed.add("sec:" + k); }
+let repos = [], workspaces = [], activeWs = null, recent = [];
+const saved = {};   // per repository: which commit or file view was open
+
+function withRepo(path) {
+  if (GLOBAL.includes(path.split("?")[0]) || !state.repo) return path;
+  return path + (path.includes("?") ? "&" : "?") + "repo=" + encodeURIComponent(state.repo);
+}
+
+async function api(path, opts) {
+  const r = await fetch(withRepo(path), opts);
+  const j = await r.json();
+  if (j.error) throw new Error(j.error);
+  return j;
+}
+
+function post(path, body) {
+  const b = Object.assign({}, body || {});
+  if (!GLOBAL.includes(path) && state.repo) b.repo = state.repo;
+  return api(path, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(b)});
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.style.display = "none", 3500);
+}
+
+const initials = n => { const p = (n || "?").trim().split(/\s+/); return (p.length > 1 ? p[0][0] + p[1][0] : p[0].slice(0, 2)).toUpperCase(); };
+function avatarHTML(name, email, cls) {
+  // initials always render; the forge photo (if the server finds one) is laid over them
+  const img = email && state.repo ? `<img src="/api/avatar?repo=${encodeURIComponent(state.repo)}&email=${encodeURIComponent(email)}" alt="" loading="lazy" onerror="this.remove()">` : "";
+  return `<span class="avatar${cls ? " " + cls : ""}" style="background:${colorFor(name)}">${esc(initials(name))}${img}</span>`;
+}
+const colorFor = n => LANES[[...(n || "")].reduce((a, c) => a + c.charCodeAt(0), 0) % LANES.length];
+
+/* ---------- repositories as tabs ---------- */
+function renderTabs() {
+  $("#tabs").innerHTML = repos.map(r =>
+    `<div class="tab${r.path === state.repo ? " on" : ""}" data-tab="${esc(r.path)}" title="${esc(r.path)}">
+       <span class="tname">${esc(r.name)}</span><span class="tclose" data-close="${esc(r.path)}" title="Close tab">×</span>
+     </div>`).join("") +
+    `<button class="tab-add" id="addRepo" title="Open a repository">+</button>`;
+  const ws = workspaces.find(w => w.id === activeWs);
+  $("#tabs").insertAdjacentHTML("afterbegin",
+    `<button class="ws-btn" id="wsBtn" aria-haspopup="listbox" aria-expanded="false" title="Switch workspace">
+       <svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>
+       <span class="wname">${esc(ws ? ws.name : "Workspace")}</span>
+       <svg class="vcaret" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg>
+     </button>`);
+}
+
+async function loadRepos(preferred) {
+  const r = await api("/api/repos");
+  repos = r.repos; workspaces = r.workspaces || []; activeWs = r.active; recent = r.recent || [];
+  if (!repos.length) {
+    state.repo = null;
+    renderTabs();
+    emptyRepo();
+    return;
+  }
+  $(".app").classList.remove("empty");
+  const want = repos.find(x => x.path === preferred)
+    || repos.find(x => x.path === localStorage.getItem("activeRepo:" + activeWs))
+    || repos[0];
+  await switchRepo(want.path);
+}
+
+async function switchRepo(path) {
+  if (state.repo === path) {
+    renderTabs();
+    return refreshAll();
+  }
+  if (state.repo) saved[state.repo] = {logRef: state.logRef, sel: state.sel, title: state.title};
+  state.repo = path;
+  const s = saved[path] || {};
+  state.logRef = s.logRef || null;
+  state.sel = s.sel || null;
+  state.title = s.title || "";
+  state.status = null; state.branches = []; state.extras = {stashes:[], tags:[]};
+  localStorage.setItem("activeRepo:" + activeWs, path);
+  showGraphView();
+  renderTabs();
+  resetDetails();
+  await refreshAll();
+  if (state.sel && state.sel.kind === "commit") await selectCommit(state.sel.sha, state.sel.short, state.sel.subject);
+  else if (state.sel && state.sel.kind === "wip") selectWip();
+}
+
+async function closeTab(path) {
+  try { await post("/api/close", {path}); } catch (e) { toast(e.message); }
+  delete saved[path];
+  if (path === state.repo) state.repo = null;
+  await loadRepos();
+}
+
+async function pickRepo() {
+  try {
+    const r = await post("/api/pick");
+    if (r.cancelled) return;
+    toast("Repository opened");
+    await loadRepos(r.repo);
+  } catch (e) { toast(e.message); }
+}
+
+function emptyRepo() {
+  $("#curBranch").textContent = "no repo";
+  $("#side").innerHTML = "";
+  $("#log").innerHTML = "";
+  resetDetails();
+  $(".app").classList.add("empty");
+  renderWelcome();
+}
+
+async function openPath(path) {
+  try {
+    const r = await post("/api/open", {path});
+    await loadRepos(r.repo);
+  } catch (e) { toast(e.message); }
+}
+
+function renderWelcome() {
+  const ws = workspaces.find(w => w.id === activeWs);
+  $("#welcome").innerHTML = `<div class="wel-card">
+    <div class="wel-head"><img class="wel-logo" src="${$(".logo-img").src}" alt="">
+      <h1>Open a repository</h1>
+      <p>Workspace <b>${esc(ws ? ws.name : "")}</b> has no repositories yet. Each one opens as a tab.</p></div>
+    <button class="wel-primary" id="welPick"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Choose folder…</button>
+    <div class="wel-path"><input id="welPath" placeholder="or paste a path, e.g. ~/code/my-project" autocomplete="off" spellcheck="false"><button class="btn" id="welOpen">Open</button></div>
+    ${recent.length ? `<div class="wel-sec">Recent repositories</div><div class="wel-list">${recent.map(r =>
+      `<div class="wel-item" data-open="${esc(r.path)}" title="${esc(r.path)}"><b>${esc(r.name)}</b><span>${esc(r.path)}</span></div>`).join("")}</div>` : ""}
+  </div>`;
+}
+$("#welcome").addEventListener("click", e => {
+  if (e.target.closest("#welPick")) return pickRepo();
+  if (e.target.closest("#welOpen")) { const v = $("#welPath").value.trim(); return v ? openPath(v) : toast("Type or paste a folder path"); }
+  const it = e.target.closest("[data-open]");
+  if (it) openPath(it.dataset.open);
+});
+$("#welcome").addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.id === "welPath" && e.target.value.trim()) openPath(e.target.value.trim());
+});
+
+/* ---------- data refresh ---------- */
+async function refreshAll(poll) {
+  // poll === true: background tick. Nothing is redrawn when the data is identical to the last pass.
+  if (!state.repo) return;
+  try {
+    const [s, branches, extras, status] = await Promise.all([api("/api/state"), api("/api/branches"), api("/api/extras"), api("/api/status")]);
+    const sig = state.repo + JSON.stringify([s, branches, extras, status]);
+    const same = poll === true && sig === state.sig;
+    state.sig = sig;
+    $("#curBranch").textContent = s.current || "detached HEAD";
+    state.branches = branches; state.extras = extras; state.status = status;
+    if (!same) {
+      renderSidebar();
+      populateCompare(branches);
+      if (state.sel && state.sel.kind === "wip") renderWipDetails();
+    }
+    await loadLog(state.logRef, same);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+/* ---------- sidebar: local / remote trees, stashes, tags ---------- */
+function renderSidebar() {
+  const keep = {};
+  document.querySelectorAll(".acc-b[data-body]").forEach(el => keep[el.dataset.body] = el.scrollTop);
+  const local = state.branches.filter(b => !b.remote), remote = state.branches.filter(b => b.remote);
+  const ex = state.extras;
+  $("#side").innerHTML =
+    section("local", "Local", local.length, tree(local, false)) +
+    section("remote", "Remote", remote.length, tree(remote, true)) +
+    section("stash", "Stashes", ex.stashes.length, ex.stashes.map(s =>
+      `<div class="tnode" style="padding-left:24px" title="${esc(s.subject)}"><span class="fold-ic">≡</span><span class="lname">${esc(s.subject || s.ref)}</span></div>`).join("")) +
+    section("tags", "Tags", ex.tags.length, ex.tags.map(t =>
+      `<div class="tnode" style="padding-left:24px"><span class="fold-ic">◆</span><span class="lname">${esc(t)}</span></div>`).join(""));
+  document.querySelectorAll(".acc-b[data-body]").forEach(el => { if (keep[el.dataset.body]) el.scrollTop = keep[el.dataset.body]; });
+}
+
+function section(key, label, count, body) {
+  const closed = state.collapsed.has("sec:" + key);
+  const h = !closed && count && state.accH[key] ? ` style="height:${state.accH[key]}px;flex:none"` : "";
+  return `<div class="acc${closed ? "" : " open"}${count ? "" : " empty"}" data-k="${key}"${h}><div class="sec-h" data-sec="${key}"><span class="caret">${closed ? "▸" : "▾"}</span><span>${label}</span><span class="cnt">${count}</span></div>` +
+    (closed ? "" : `<div class="acc-b" data-body="${key}">${body || '<div class="none">None</div>'}</div>` +
+      (count ? `<div class="acc-rs" data-rs="${key}" title="Drag to resize, double-click to reset"></div>` : "")) + `</div>`;
+}
+
+function tree(list, remote) {
+  const f = state.filter.trim().toLowerCase();
+  const root = {children: new Map(), leaf: null, path: ""};
+  for (const b of list) {
+    if (f && !b.name.toLowerCase().includes(f)) continue;
+    let node = root, path = "";
+    for (const part of b.name.split("/")) {
+      path = path ? path + "/" + part : part;
+      if (!node.children.has(part)) node.children.set(part, {children: new Map(), leaf: null, path});
+      node = node.children.get(part);
+    }
+    node.leaf = b;
+  }
+  return renderTree(root, 0, remote);
+}
+
+function renderTree(node, depth, remote) {
+  let h = "";
+  for (const [part, child] of node.children) {
+    const pad = 10 + depth * 14;
+    if (child.children.size) {
+      const inner = renderTree(child, depth + 1, remote);
+      if (!inner && state.filter.trim()) continue;
+      const key = (remote ? "r:" : "l:") + child.path;
+      const closed = state.collapsed.has(key);
+      h += `<div class="tnode folder" data-fkey="${esc(key)}" style="padding-left:${pad}px"><span class="caret">${closed ? "▸" : "▾"}</span><span class="lname">${esc(part)}</span></div>`;
+      if (!closed) h += inner;
+    }
+    if (child.leaf) h += leafRow(child.leaf, part, pad);
+  }
+  return h;
+}
+
+function leafRow(b, label, pad) {
+  const cls = ["tnode", "leaf", b.current ? "current" : "", b.remote ? "remote" : "", state.focusBranch === b.name ? "active" : ""].join(" ");
+  return `<div class="${cls}" data-name="${esc(b.name)}" data-remote="${b.remote ? 1 : 0}" style="padding-left:${pad}px"
+    title="${esc(b.sha)} · ${esc(b.subject)}  (double-click to check out)"><span class="bdot"></span><span class="lname">${esc(label)}</span>${b.current ? '<span class="check">✓</span>' : ""}</div>`;
+}
+
+/* resize the table columns from the header handles */
+(function () {
+  const pane = document.querySelector(".graph-pane");
+  const MIN = {refs: 70, graph: 40, date: 60, author: 60, sha: 40};
+  let w = {};
+  try { w = JSON.parse(localStorage.getItem("colsW") || "{}"); } catch (e) {}
+  const apply = () => {
+    for (const k of Object.keys(MIN)) { if (w[k]) pane.style.setProperty("--c-" + k, w[k] + "px"); else pane.style.removeProperty("--c-" + k); }
+    pane.classList.toggle("gcustom", !!w.graph);
+  };
+  const save = () => { try { localStorage.setItem("colsW", JSON.stringify(w)); } catch (e) {} };
+  apply();
+  let d = null;
+  pane.addEventListener("mousedown", e => {
+    const h = e.target.closest(".th-rs");
+    if (!h) return;
+    const cells = [...h.closest(".gh").children];
+    d = {col: h.dataset.col, dir: +h.dataset.dir, x: e.clientX, w: h.parentElement.getBoundingClientRect().width, msg: cells[2].getBoundingClientRect().width, h};
+    h.classList.add("drag"); document.body.style.userSelect = "none"; document.body.style.cursor = "col-resize"; e.preventDefault();
+  });
+  window.addEventListener("mousemove", e => {
+    if (!d) return;
+    const max = d.w + d.msg - 140;   // keep the message column at least 140px
+    w[d.col] = Math.round(Math.max(MIN[d.col], Math.min(max, d.w + d.dir * (e.clientX - d.x))));
+    apply();
+  });
+  window.addEventListener("mouseup", () => {
+    if (!d) return;
+    d.h.classList.remove("drag"); document.body.style.userSelect = ""; document.body.style.cursor = ""; d = null; save();
+  });
+  pane.addEventListener("dblclick", e => {
+    const h = e.target.closest(".th-rs");
+    if (!h) return;
+    delete w[h.dataset.col]; apply(); save();
+  });
+})();
+
+/* tooltip for any element with data-tip (branch badges) */
+(function () {
+  const tip = document.createElement("div");
+  tip.id = "tip";
+  document.body.appendChild(tip);
+  let cur = null;
+  const hide = () => { tip.style.display = "none"; cur = null; };
+  window.hideTip = hide;
+  document.addEventListener("mouseover", e => {
+    const el = e.target.closest("[data-tip]");
+    if (el === cur) return;
+    if (!el) return hide();
+    cur = el;
+    tip.textContent = el.dataset.tip;
+    tip.style.display = "block";
+    const r = el.getBoundingClientRect(), t = tip.getBoundingClientRect();
+    tip.style.left = Math.min(Math.max(8, r.left), window.innerWidth - t.width - 8) + "px";
+    tip.style.top = (r.top - t.height - 8 < 8 ? r.bottom + 8 : r.top - t.height - 8) + "px";
+  });
+  document.addEventListener("mousedown", hide);
+  document.addEventListener("scroll", hide, true);
+})();
+
+/* resize the left and right columns from the gutter handles */
+(function () {
+  const layout = document.querySelector(".layout");
+  const LIM = {l: [180, 520], r: [300, 760]}, DEF = {l: 250, r: 440};
+  let w = {};
+  try { w = JSON.parse(localStorage.getItem("colW") || "{}"); } catch (e) {}
+  const apply = () => {
+    layout.style.setProperty("--wl", (w.l || DEF.l) + "px");
+    layout.style.setProperty("--wr", (w.r || DEF.r) + "px");
+  };
+  const save = () => { try { localStorage.setItem("colW", JSON.stringify(w)); } catch (e) {} };
+  apply();
+  let d = null;
+  layout.addEventListener("mousedown", e => {
+    const h = e.target.closest(".col-rs");
+    if (!h) return;
+    const side = h.dataset.side;
+    d = {side, x: e.clientX, w: w[side] || DEF[side], h};
+    h.classList.add("drag"); document.body.style.userSelect = "none"; document.body.style.cursor = "ew-resize"; e.preventDefault();
+  });
+  window.addEventListener("mousemove", e => {
+    if (!d) return;
+    const dx = e.clientX - d.x;
+    const other = d.side === "l" ? (w.r || DEF.r) : (w.l || DEF.l);
+    const room = layout.clientWidth - other - 2 * 8 - 320;   // keep the middle panel at least 320px
+    const [lo, hi] = LIM[d.side];
+    w[d.side] = Math.round(Math.max(lo, Math.min(hi, room, d.side === "l" ? d.w + dx : d.w - dx)));
+    apply();
+  });
+  window.addEventListener("mouseup", () => {
+    if (!d) return;
+    d.h.classList.remove("drag"); document.body.style.userSelect = ""; document.body.style.cursor = ""; d = null; save();
+  });
+  layout.addEventListener("dblclick", e => {
+    const h = e.target.closest(".col-rs");
+    if (!h) return;
+    delete w[h.dataset.side]; apply(); save();
+  });
+})();
+
+(function () {
+  let d = null;
+  const save = () => { try { localStorage.setItem("accH", JSON.stringify(state.accH)); } catch (e) {} };
+  document.addEventListener("mousedown", e => {
+    const rs = e.target.closest(".acc-rs");
+    if (!rs) return;
+    const acc = rs.closest(".acc");
+    d = {key: rs.dataset.rs, y: e.clientY, h: acc.offsetHeight, rs};
+    rs.classList.add("drag"); document.body.style.userSelect = "none"; e.preventDefault();
+  });
+  window.addEventListener("mousemove", e => {
+    if (!d) return;
+    const wrap = $("#side");
+    const h = Math.round(Math.min(wrap.clientHeight - 40, Math.max(64, d.h + e.clientY - d.y)));
+    state.accH[d.key] = h;
+    const acc = wrap.querySelector(`.acc[data-k="${d.key}"]`);
+    if (acc) { acc.style.height = h + "px"; acc.style.flex = "none"; }
+  });
+  window.addEventListener("mouseup", () => {
+    if (!d) return;
+    d.rs.classList.remove("drag"); document.body.style.userSelect = ""; d = null; save();
+  });
+  document.addEventListener("dblclick", e => {
+    const rs = e.target.closest(".acc-rs");
+    if (!rs) return;
+    delete state.accH[rs.dataset.rs]; save(); renderSidebar();
+  });
+})();
+
+function toggle(key) {
+  if (state.collapsed.has(key)) state.collapsed.delete(key); else state.collapsed.add(key);
+  if (key.startsWith("sec:")) {
+    try { localStorage.setItem("accOpen", JSON.stringify(ACC_KEYS.filter(k => !state.collapsed.has("sec:" + k)))); } catch (e) {}
+  }
+  renderSidebar();
+}
+
+function populateCompare(list) {
+  const names = list.map(b => b.name);
+  const prevA = $("#cmpA").value, prevB = $("#cmpB").value;
+  const opts = names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+  $("#cmpA").innerHTML = opts;
+  $("#cmpB").innerHTML = opts;
+  if (names.includes(prevA)) $("#cmpA").value = prevA;
+  if (names.includes(prevB)) $("#cmpB").value = prevB;
+}
+
+/* ---------- commit graph ---------- */
+/* ---------- graph layout: lanes, edges, nodes (rendered as SVG) ---------- */
+const LANE_W = 18, ROW_H = 30, LANE_X0 = 12;
+const laneX = k => LANE_X0 + k * LANE_W;
+
+// Walks the commits (topological order) keeping, per lane, the hash that lane is waiting for.
+// Returns per-row {lane, color, segs:[{x1,y1,x2,y2,c}]} with x in lanes and y as a fraction of the row.
+function layoutGraph(rows) {
+  const lanes = [], cols = [];
+  let ci = 0, maxL = 1, headLane = 0, headFound = false;
+  const nextColor = () => LANES[ci++ % LANES.length];
+  const free = () => { let k = lanes.indexOf(null); if (k < 0) { k = lanes.length; lanes.push(null); cols.push(null); } return k; };
+  const out = rows.map(r => {
+    const segs = [];
+    const ins = [];
+    lanes.forEach((h, k) => { if (h === r.full) ins.push(k); });
+    let nl;
+    if (ins.length) nl = ins[0];
+    else { nl = free(); cols[nl] = nextColor(); }
+    const color = cols[nl];
+    lanes.forEach((h, k) => {
+      if (h === null) return;
+      if (h === r.full) segs.push({x1: k, y1: 0, x2: nl, y2: .5, c: cols[k]});
+      else segs.push({x1: k, y1: 0, x2: k, y2: 1, c: cols[k]});
+    });
+    for (const k of ins) lanes[k] = null;
+    (r.parents || []).forEach((p, idx) => {
+      const m = lanes.indexOf(p);
+      if (m >= 0) segs.push({x1: nl, y1: .5, x2: m, y2: 1, c: cols[m]});
+      else if (idx === 0) { lanes[nl] = p; segs.push({x1: nl, y1: .5, x2: nl, y2: 1, c: color}); }
+      else { const k = free(); lanes[k] = p; cols[k] = nextColor(); segs.push({x1: nl, y1: .5, x2: k, y2: 1, c: cols[k]}); }
+    });
+    for (const s of segs) maxL = Math.max(maxL, s.x1 + 1, s.x2 + 1);
+    maxL = Math.max(maxL, nl + 1);
+    if (!headFound && (r.refs || []).some(x => x === "HEAD" || x.startsWith("HEAD -> "))) { headLane = nl; headFound = true; }
+    while (lanes.length && lanes[lanes.length - 1] === null) { lanes.pop(); cols.pop(); }
+    return {lane: nl, color, segs};
+  });
+  return {rows: out, maxL, headLane};
+}
+
+function graphCellHTML(x, L) {
+  let svg = "";
+  if ((x.refs || []).length) {   // thin line from the branch badge to the node
+    svg += `<path d="M0 ${ROW_H / 2}H${laneX(L.lane) - 11}" stroke="${L.color}" stroke-width="1" opacity=".5"/>`;
+  }
+  for (const s of L.segs) {
+    const x1 = laneX(s.x1), x2 = laneX(s.x2), y1 = s.y1 * ROW_H, y2 = s.y2 * ROW_H, ym = (y1 + y2) / 2;
+    const d = x1 === x2 ? `M${x1} ${y1 - .5}V${y2 + .5}` : `M${x1} ${y1}C${x1} ${ym} ${x2} ${ym} ${x2} ${y2}`;
+    svg += `<path d="${d}" stroke="${s.c}"/>`;
+  }
+  return `<svg>${svg}</svg><span class="gnode" style="left:${laneX(L.lane)}px;--nc:${L.color}">${avatarHTML(x.author, x.email)}</span>`;
+}
+
+const RB_ICON = {
+  local:  '<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2.5 19h19"/></svg>',
+  remote: '<svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9a4.5 4.5 0 0 1 0 9z"/></svg>',
+  tag:    '<svg viewBox="0 0 24 24"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1"/></svg>',
+  check:  '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19.5 7"/></svg>'
+};
+
+// One entry per branch: the local branch and its remote copies are merged. Tags stay separate.
+function classifyRefs(refs) {
+  const locals = new Set(state.branches.filter(b => !b.remote).map(b => b.name));
+  const remotes = new Set(state.branches.filter(b => b.remote).map(b => b.name.split("/")[0]));
+  const map = new Map(), tags = [];
+  const entry = name => { if (!map.has(name)) map.set(name, {name, local: false, head: false, remotes: [], tag: false}); return map.get(name); };
+  for (const x of refs) {
+    if (x.startsWith("tag: ")) { tags.push({name: x.slice(5), local: false, head: false, remotes: [], tag: true}); continue; }
+    if (x === "HEAD") { const e = entry("HEAD"); e.local = e.head = true; e.detached = true; continue; }
+    if (x.startsWith("HEAD -> ")) { const e = entry(x.slice(8)); e.local = e.head = true; continue; }
+    if (locals.has(x)) { entry(x).local = true; continue; }
+    const r = x.split("/")[0];
+    if (x.includes("/") && remotes.has(r)) {
+      if (x.endsWith("/HEAD")) continue;
+      entry(x.slice(r.length + 1)).remotes.push(r);
+      continue;
+    }
+    entry(x).local = true;
+  }
+  const rank = e => e.head ? 0 : e.local ? 1 : 2;
+  return [...map.values()].sort((a, b) => rank(a) - rank(b)).concat(tags);
+}
+
+function refTip(e) {
+  if (e.tag) return e.name + " (Tag)";
+  const lines = [];
+  if (e.detached) lines.push("HEAD (Detached)");
+  else if (e.head) lines.push(e.name + " (Current Branch)");
+  else if (e.local) lines.push(e.name + " (Local Branch)");
+  for (const r of e.remotes) lines.push(r + " -> " + e.name + " (Remote Branch)");
+  return lines.join("\n");
+}
+
+function badgeHTML(e, color) {
+  const icons = e.tag ? "" : (e.local ? RB_ICON.local : "") + e.remotes.map(() => RB_ICON.remote).join("");
+  return `<span class="rbadge${e.head ? " head" : ""}" style="--bc:${color}" data-tip="${esc(refTip(e))}">` +
+    (e.head && !e.detached ? RB_ICON.check : "") + (e.tag ? RB_ICON.tag : "") +
+    `<span class="rb-n">${esc(e.name)}</span>${icons}</span>`;
+}
+
+function refBadges(x, color) {
+  const list = classifyRefs(x.refs || []);
+  if (!list.length) return "";
+  let out = badgeHTML(list[0], color);
+  if (list.length > 1) {
+    const rest = list.slice(1);
+    out += `<span class="rbadge more" style="--bc:var(--muted)" data-tip="${esc(rest.map(refTip).join("\n"))}">+${rest.length}</span>`;
+  }
+  return out + `<span class="rline" style="background:${color}"></span>`;
+}
+
+function commitRowHTML(x, L) {
+  const active = state.sel && state.sel.kind === "commit" && state.sel.sha === x.full ? " active" : "";
+  return `<div class="grow commit${active}" data-sha="${esc(x.full)}" data-short="${esc(x.short)}" data-subject="${esc(x.subject)}">
+    <div class="refs">${refBadges(x, L.color)}</div>
+    <div class="graph">${graphCellHTML(x, L)}</div>
+    <div class="msg">${esc(x.subject)}</div>
+    <div class="date">${esc(x.date)}</div>
+    <div class="auth"><span class="aname">${esc(x.author)}</span></div>
+    <div class="sha">${esc(x.short)}</div>
+  </div>`;
+}
+
+function wipRowHTML() {
+  const st = state.status || {staged:[], unstaged:[], untracked:[]};
+  const n = st.staged.length + st.unstaged.length + st.untracked.length;
+  if (!n) return "";
+  const active = state.sel && state.sel.kind === "wip" ? " active" : "";
+  return `<div class="grow wip${active}">
+    <div class="refs"></div>
+    <div class="graph"><span class="gnode wip" style="left:${laneX(state.headLane || 0)}px"></span></div>
+    <div class="msg">Uncommitted changes<span class="wipcount">${n}</span></div>
+    <div></div><div></div><div></div></div>`;
+}
+
+async function loadLog(r, skipIfSame) {
+  state.logRef = r || null;
+  if (!skipIfSame) renderSidebar();
+  const pane = $("#log"), top = pane.scrollTop;
+  try {
+    const rows = await api("/api/graph" + (r ? "?ref=" + encodeURIComponent(r) : ""));
+    const lay = layoutGraph(rows);
+    state.headLane = lay.headLane;
+    const sig = state.repo + "|" + (r || "") + JSON.stringify(rows) + wipRowHTML() + JSON.stringify(state.sel);
+    if (skipIfSame && sig === state.logSig) return;
+    state.logSig = sig;
+    document.querySelector(".graph-pane").style.setProperty("--gw", Math.max(2, lay.maxL));
+    const body = rows.map((x, i) => commitRowHTML(x, lay.rows[i])).join("");
+    if (window.hideTip) window.hideTip();
+    pane.innerHTML = wipRowHTML() + (rows.length ? body : '<div class="empty-state">No commits yet</div>');
+    pane.scrollTop = top;
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+function markActive() {
+  document.querySelectorAll(".grow.active").forEach(x => x.classList.remove("active"));
+  if (!state.sel) return;
+  if (state.sel.kind === "commit") document.querySelector(`.grow.commit[data-sha="${state.sel.sha}"]`)?.classList.add("active");
+  if (state.sel.kind === "wip") document.querySelector(".grow.wip")?.classList.add("active");
+}
+
+/* ---------- right column: header (fixed height) + file list ---------- */
+function resetDetails() {
+  $("#dhead").innerHTML = '<div class="empty-state">Select a commit, or the uncommitted changes row.</div>';
+  $("#dfiles").innerHTML = "";
+}
+
+function frow(code, path, add, del, mode) {
+  const box = mode ? `<input type="checkbox" class="stg" data-mode="${mode}" data-path="${esc(path)}" ${mode === "unstage" ? "checked" : ""} title="${mode === "unstage" ? "Unstage" : "Stage"}">` : "";
+  const letter = (code || "M").charAt(0);
+  const parts = path.split("/"), base = parts.pop(), dir = parts.join("/");
+  const stat = add == null ? "" : `<span class="ad">+${add}</span><span class="de">−${del}</span>`;
+  return `<div class="frow" data-path="${esc(path)}">${box}<span class="badge-st st-${esc(letter)}">${esc(letter)}</span>
+    <span class="fpath"><span class="fname">${esc(base)}</span>${dir ? ` <span class="fdir">${esc(dir)}</span>` : ""}</span>
+    <span class="fstat">${stat}</span></div>`;
+}
+
+function setFlistActive(el) {
+  el.closest(".flist").querySelectorAll(".frow").forEach(x => x.classList.remove("active"));
+  el.classList.add("active");
+}
+
+async function selectCommit(sha, short, subject) {
+  state.sel = {kind: "commit", sha, short, subject};
+  state.title = short + "  " + subject;
+  markActive();
+  try {
+    const c = await api("/api/commit?sha=" + encodeURIComponent(sha));
+    renderCommitDetails(c);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+function renderCommitDetails(c) {
+  const lines = c.message.split("\n");
+  const subject = lines[0], body = lines.slice(1).join("\n").trim();
+  $("#dhead").innerHTML = `
+    <div class="d-subj">${esc(subject)}</div>
+    ${body ? `<div class="d-body">${esc(body)}</div>` : ""}
+    <div class="d-person">
+      ${avatarHTML(c.author, c.email, "lg")}
+      <div class="d-who"><div class="d-name">${esc(c.author)}</div><div class="muted small">authored ${esc(c.date)}</div></div>
+      <span class="hash">${esc(c.sha.slice(0, 10))}</span>
+    </div>
+    ${c.parents.length ? `<div class="muted small">Parent${c.parents.length > 1 ? "s" : ""} ${c.parents.map(p => `<span class="hash">${esc(p.slice(0, 7))}</span>`).join(" ")}</div>` : ""}`;
+  $("#dhead").scrollTop = 0;
+  $("#dfiles").innerHTML = `
+    <div class="files-h"><span>${c.files.length} modified</span></div>
+    <div class="flist" data-src="commit:${esc(c.sha)}">
+      <div class="frow active" data-all="1"><span class="fpath muted">All files</span></div>
+      ${c.files.map(f => frow(f.status, f.path, f.add, f.del)).join("")}
+    </div>`;
+  $("#dfiles").scrollTop = 0;
+}
+
+function selectWip() {
+  state.sel = {kind: "wip"};
+  markActive();
+  renderWipDetails();
+}
+
+function renderWipDetails() {
+  const st = state.status || {staged:[], unstaged:[], untracked:[]};
+  const total = st.staged.length + st.unstaged.length + st.untracked.length;
+  const old = $("#cmsg"), keep = old ? {v: old.value, f: document.activeElement === old} : null;
+  const nS = st.staged.length;
+  $("#dhead").innerHTML = `<div class="bcard">
+    <div class="bcard-h"><span class="bcard-ic">⎇</span><span class="bcard-t">${esc($("#curBranch").textContent)}</span></div>
+    <div class="bcard-s">${total ? total + " file" + (total > 1 ? "s" : "") + " changed, " + nS + " staged" : "Working tree clean. Nothing to commit."}</div>
+    <textarea id="cmsg" class="cmsg" rows="2" placeholder="Commit message"></textarea>
+    <div class="bcard-f"><button class="btn primary" id="commitBtn" ${nS ? "" : "disabled"}>Commit ${nS ? nS + " staged" : ""}</button><button class="btn" id="cardPush">Push ↑</button></div>
+  </div>`;
+  if (keep) { const n = $("#cmsg"); n.value = keep.v; if (keep.f) n.focus(); }
+  const group = (key, label, items, mode, mk) => items.length ? `
+    <div class="files-h" ${key ? `data-group="${key}"` : ""}><span style="display:flex;align-items:center;gap:8px"><input type="checkbox" class="stg" data-mode="${mode}" data-all="${mode}:${key || "untracked"}" ${mode === "unstage" ? "checked" : ""}>${label}</span><span>${items.length}</span></div>
+    <div class="flist" ${key ? `data-src="work:${key}"` : ""}>${items.map(mk).join("")}</div>` : "";
+  $("#dfiles").innerHTML =
+    group("staged", "Staged", st.staged, "unstage", f => frow(f.code, f.path, null, null, "unstage")) +
+    group("unstaged", "Unstaged", st.unstaged, "stage", f => frow(f.code, f.path, null, null, "stage")) +
+    group("", "Untracked", st.untracked, "stage", p => frow("U", p, null, null, "stage"));
+}
+
+/* resizer between the header and the file list */
+(function () {
+  const dres = $("#dres");
+  let dragY = null, dragH = 0;
+  const saved = +localStorage.getItem("dheadH");
+  if (saved) $("#dhead").style.height = saved + "px";
+  dres.addEventListener("mousedown", e => {
+    dragY = e.clientY; dragH = $("#dhead").offsetHeight;
+    dres.classList.add("drag"); document.body.style.userSelect = "none"; e.preventDefault();
+  });
+  window.addEventListener("mousemove", e => {
+    if (dragY === null) return;
+    const h = Math.min(window.innerHeight - 160, Math.max(80, dragH + e.clientY - dragY));
+    $("#dhead").style.height = h + "px";
+  });
+  window.addEventListener("mouseup", () => {
+    if (dragY === null) return;
+    localStorage.setItem("dheadH", String($("#dhead").offsetHeight));
+    dragY = null; dres.classList.remove("drag"); document.body.style.userSelect = "";
+  });
+})();
+
+/* ---------- center: diff replaces the graph ---------- */
+function renderPatch(text) {
+  const out = [];
+  let oldN = 0, newN = 0, inHunk = false, open = false;
+  for (const line of text.split("\n")) {
+    if (line.startsWith("@@")) {
+      inHunk = true;
+      const m = line.match(/-(\d+)(?:,\d+)? \+(\d+)/);
+      if (m) { oldN = +m[1]; newN = +m[2]; }
+      if (open) out.push("</div>");
+      out.push(`<div class="hunkcard"><div class="hunk"><span class="hcaret">▾</span><span>${esc(line)}</span></div>`);
+      open = true;
+      continue;
+    }
+    if (!inHunk || line === "") continue;
+    if (line.startsWith("\\")) { out.push(`<div class="meta">${esc(line)}</div>`); continue; }
+    const sign = line.charAt(0), code = line.slice(1);
+    let cls = "ctx", o = "", n = "", s = " ";
+    if (sign === "+") { cls = "add"; n = newN++; s = "+"; }
+    else if (sign === "-") { cls = "del"; o = oldN++; s = "−"; }
+    else { o = oldN++; n = newN++; }
+    out.push(`<div class="ln ${cls}"><span class="gt">${o}</span><span class="gt">${n}</span><span class="sg">${s}</span><span class="cd">${esc(code)}</span></div>`);
+  }
+  if (open) out.push("</div>");
+  return out.join("");
+}
+
+function splitFiles(text) {
+  if (!text || !text.trim()) return [];
+  return text.split(/\n(?=diff --git )/).filter(p => p.trim()).map(part => {
+    const first = part.split("\n")[0];
+    const m = first.match(/ b\/(.*)$/);
+    const name = m ? m[1] : first;
+    let add = 0, del = 0, inHunk = false;
+    for (const line of part.split("\n")) {
+      if (line.startsWith("@@")) { inHunk = true; continue; }
+      if (!inHunk) continue;
+      if (line.startsWith("+")) add++;
+      else if (line.startsWith("-")) del++;
+    }
+    const body = renderPatch(part) || '<div class="empty-state">Binary file or no textual changes</div>';
+    const kind = /^new file mode/m.test(part) ? ["A", "Added"] : /^deleted file mode/m.test(part) ? ["D", "Deleted"]
+      : /^rename from/m.test(part) ? ["R", "Renamed"] : ["M", "Modified"];
+    const head = `<div class="file-h"><span class="fh-l"><span>${esc(name)}</span><span class="chip chip-${kind[0]}">${kind[1]}</span></span><span class="fstats"><span class="ad">+${add}</span><span class="de">−${del}</span></span></div>`;
+    return {add, del, html: head + body};
+  });
+}
+
+function showDiffView(title) {
+  $("#graphView").hidden = true;
+  $("#diffView").hidden = false;
+  $("#diffTitle").textContent = title;
+  $("#diffBody").innerHTML = '<div class="empty-state">Loading…</div>';
+  $("#diffStats").innerHTML = "";
+}
+
+function showGraphView() {
+  $("#diffView").hidden = true;
+  $("#graphView").hidden = false;
+}
+
+async function showDiff(params, title) {
+  showDiffView(title);
+  try {
+    const r = await api("/api/diff?" + new URLSearchParams(params));
+    const files = splitFiles(r.text);
+    $("#diffBody").innerHTML = files.length ? files.map(f => f.html).join("") : '<div class="empty-state">No differences</div>';
+    const add = files.reduce((a, f) => a + f.add, 0), del = files.reduce((a, f) => a + f.del, 0);
+    $("#diffStats").innerHTML = files.length ? `<span class="ad">+${add}</span><span class="de">−${del}</span><span class="muted">${files.length} file${files.length > 1 ? "s" : ""}</span>` : "";
+    $("#diffBody").scrollTop = 0;
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", async e => {
+  const t = e.target;
+
+  const stg = t.closest(".stg");
+  if (stg) {
+    e.stopPropagation();
+    const st = state.status || {staged:[], unstaged:[], untracked:[]};
+    let paths;
+    if (stg.dataset.path) paths = [stg.dataset.path];
+    else {
+      const key = stg.dataset.all.split(":")[1];
+      paths = (key === "untracked" ? st.untracked : st[key].map(f => f.path));
+    }
+    try {
+      await post(stg.dataset.mode === "unstage" ? "/api/unstage" : "/api/stage", {paths});
+      await refreshAll();
+    } catch (err) { toast(err.message); await refreshAll(); }
+    return;
+  }
+
+  if (t.id === "commitBtn") {
+    try {
+      await post("/api/commit-create", {message: $("#cmsg").value});
+      $("#cmsg").value = "";
+      toast("Committed");
+      await refreshAll();
+    } catch (err) { toast(err.message); }
+    return;
+  }
+  if (t.id === "cardPush") return runOp("/api/push", "Pushing…", "Push complete");
+
+  const hk = t.closest(".hunk");
+  if (hk) { hk.parentElement.classList.toggle("collapsed"); return; }
+
+  const close = t.closest("[data-close]");
+  if (close) { e.stopPropagation(); return closeTab(close.dataset.close); }
+
+  const tab = t.closest("[data-tab]");
+  if (tab) return switchRepo(tab.dataset.tab);
+
+  if (t.closest("#addRepo")) return pickRepo();
+
+  if (t.closest("[data-checkout]")) return;
+
+  const sec = t.closest("[data-sec]");
+  if (sec) return toggle("sec:" + sec.dataset.sec);
+
+  const fold = t.closest("[data-fkey]");
+  if (fold) return toggle(fold.dataset.fkey);
+
+  const leaf = t.closest(".leaf[data-name]");
+  if (leaf) {
+    // The first click redraws the sidebar, so the browser never sends "dblclick" for the new node:
+    // detect the second click through the click count instead.
+    if (e.detail >= 2) return checkoutLeaf(leaf);
+    return focusBranch(leaf);
+  }
+
+  const cm = t.closest(".grow.commit");
+  if (cm) return selectCommit(cm.dataset.sha, cm.dataset.short, cm.dataset.subject);
+
+  const wip = t.closest(".grow.wip");
+  if (wip) return selectWip();
+
+  const grp = t.closest("[data-group]");
+  if (grp) return showDiff({work: grp.dataset.group}, "All " + grp.dataset.group + " changes");
+
+  const all = t.closest("[data-all]");
+  if (all && state.sel && state.sel.kind === "commit") {
+    setFlistActive(all);
+    return showDiff({commit: state.sel.sha}, state.title);
+  }
+
+  const fr = t.closest(".frow[data-path]");
+  if (fr) {
+    setFlistActive(fr);
+    const src = fr.closest(".flist").dataset.src;
+    if (!src) return;
+    const params = src.startsWith("commit:")
+      ? {commit: src.slice(7), path: fr.dataset.path}
+      : {work: src.slice(5), path: fr.dataset.path};
+    return showDiff(params, fr.dataset.path);
+  }
+});
+
+// One click on a branch: the graph stays complete; scroll to the branch tip, select and flash it.
+async function focusBranch(leaf) {
+  const name = leaf.dataset.name;
+  state.focusBranch = name;
+  renderSidebar();
+  const b = state.branches.find(x => x.name === name);
+  if (!b) return;
+  const row = [...document.querySelectorAll(".grow.commit")].find(el => el.dataset.sha.startsWith(b.sha));
+  if (!row) { toast("The tip of " + name + " is older than the commits shown (latest 400)"); return; }
+  await selectCommit(row.dataset.sha, row.dataset.short, row.dataset.subject);
+  const el = document.querySelector(`.grow.commit[data-sha="${row.dataset.sha}"]`) || row;
+  el.scrollIntoView({block: "center", behavior: "smooth"});
+  el.classList.add("flash");
+  setTimeout(() => el.classList.remove("flash"), 1500);
+}
+
+async function checkoutBranch(name, remote) {
+  try {
+    await post("/api/checkout", {name, remote});
+    toast("Switched to " + (remote ? name.split("/").slice(1).join("/") : name));
+    await refreshAll();
+  } catch (err) { toast(err.message); }
+}
+const checkoutLeaf = leaf => checkoutBranch(leaf.dataset.name, leaf.dataset.remote === "1");
+
+/* branch picker: the toolbar branch box opens a searchable list; choosing a branch checks it out */
+(function () {
+  const btn = $("#branchBtn");
+  const pop = document.createElement("div");
+  pop.id = "bpop"; pop.hidden = true;
+  pop.innerHTML = '<div class="bp-s"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="bpSearch" placeholder="Search" autocomplete="off" spellcheck="false"></div><div class="bp-l" id="bpList"></div>';
+  document.body.appendChild(pop);
+  const ICON = {
+    home:   '<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v10h12V10"/></svg>',
+    branch: '<svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 7v10M18 11c0 4-6 3-12 6"/></svg>',
+    remote: '<svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9a4.5 4.5 0 0 1 0 9z"/></svg>'
+  };
+  let items = [], sel = 0;
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  function build() {
+    const q = $("#bpSearch").value.trim().toLowerCase();
+    const locals = state.branches.filter(b => !b.remote);
+    const have = new Set(locals.map(b => b.name));
+    const remotes = state.branches.filter(b => b.remote && !have.has(b.name.split("/").slice(1).join("/")));
+    items = [...locals.filter(b => b.current), ...locals.filter(b => !b.current).sort(byName), ...remotes.sort(byName)]
+      .filter(b => !q || b.name.toLowerCase().includes(q));
+    sel = Math.max(0, items.findIndex(b => !b.current));
+    if (sel < 0) sel = 0;
+    paint();
+  }
+  function paint() {
+    let h = "", seenRemote = false;
+    items.forEach((b, i) => {
+      if (b.remote && !seenRemote) { seenRemote = true; h += '<div class="bp-h">Remote branches</div>'; }
+      h += `<div class="bp-i${b.current ? " cur" : ""}${i === sel ? " sel" : ""}" data-i="${i}" title="${esc(b.sha + " " + b.subject)}"><span class="bp-ic">${b.current ? ICON.home : b.remote ? ICON.remote : ICON.branch}</span><span class="bp-n">${esc(b.name)}</span></div>`;
+    });
+    $("#bpList").innerHTML = h || '<div class="bp-none">No branches found</div>';
+  }
+  function open() {
+    if (!state.repo) return;
+    const r = btn.getBoundingClientRect();
+    pop.style.left = Math.max(8, Math.min(r.left, innerWidth - 308)) + "px";
+    pop.style.top = (r.bottom + 6) + "px";
+    pop.hidden = false; btn.setAttribute("aria-expanded", "true");
+    $("#bpSearch").value = ""; build(); $("#bpSearch").focus();
+  }
+  function close() { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); }
+  function pick(b) {
+    close();
+    if (!b || b.current) return;
+    checkoutBranch(b.name, b.remote);
+  }
+  btn.addEventListener("click", () => pop.hidden ? open() : close());
+  $("#bpSearch").addEventListener("input", build);
+  $("#bpSearch").addEventListener("keydown", e => {
+    if (e.key === "Escape") { close(); btn.focus(); return; }
+    if (e.key === "Enter") { e.preventDefault(); pick(items[sel]); return; }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    if (!items.length) return;
+    sel = (sel + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+    paint();
+    $("#bpList").querySelector(".sel")?.scrollIntoView({block: "nearest"});
+  });
+  $("#bpList").addEventListener("mousemove", e => {
+    const el = e.target.closest(".bp-i");
+    if (el && +el.dataset.i !== sel) { sel = +el.dataset.i; $("#bpList").querySelectorAll(".sel").forEach(x => x.classList.remove("sel")); el.classList.add("sel"); }
+  });
+  $("#bpList").addEventListener("click", e => {
+    const el = e.target.closest(".bp-i");
+    if (el) pick(items[+el.dataset.i]);
+  });
+  document.addEventListener("mousedown", e => { if (!pop.hidden && !pop.contains(e.target) && !btn.contains(e.target)) close(); });
+  window.addEventListener("blur", () => {});
+})();
+
+$("#filter").addEventListener("input", e => { state.filter = e.target.value; renderSidebar(); });
+$("#backBtn").onclick = () => showGraphView();
+$("#refresh").onclick = () => refreshAll();
+$("#railRefresh").onclick = () => refreshAll();
+$("#railGraph").onclick = () => showGraphView();
+$("#railOpen").onclick = () => pickRepo();
+$("#railTheme").onclick = () => {
+  const light = document.documentElement.dataset.theme !== "light";
+  document.documentElement.dataset.theme = light ? "light" : "dark";
+  try { localStorage.setItem("theme", light ? "light" : "dark"); } catch (e) {}
+};
+$("#fetchBtn").onclick = () => runOp("/api/fetch", "Fetching…", "Fetch complete");
+$("#pullBtn").onclick = () => runOp("/api/pull", "Pulling…", "Pull complete");
+$("#pushBtn").onclick = () => runOp("/api/push", "Pushing…", "Push complete");
+
+async function runOp(path, busy, done) {
+  try {
+    toast(busy);
+    await post(path);
+    toast(done);
+    await refreshAll();
+  } catch (e) { toast(e.message); }
+}
+
+$("#newBranchBtn").onclick = async () => {
+  const name = prompt("New branch name (created from the current HEAD):");
+  if (!name) return;
+  try {
+    await post("/api/new-branch", {name});
+    toast("Created " + name);
+    await refreshAll();
+  } catch (e) { toast(e.message); }
+};
+
+$("#cmpBtn").onclick = () => {
+  const a = $("#cmpA").value, b = $("#cmpB").value;
+  if (!a || !b) return toast("Select two branches");
+  state.sel = null; markActive();
+  $("#dhead").innerHTML = `<div class="d-subj">${esc(a)} → ${esc(b)}</div><div class="muted small">Changes in ${esc(b)} relative to the common base with ${esc(a)}.</div>`;
+  $("#dfiles").innerHTML = "";
+  showDiff({compare: a + "..." + b}, a + " → " + b);
+};
+
+/* workspace switcher: a workspace is a named set of repositories shown as tabs */
+(function () {
+  const pop = document.createElement("div");
+  pop.id = "wspop"; pop.hidden = true;
+  document.body.appendChild(pop);
+  const btn = () => $("#wsBtn");
+  function paint() {
+    pop.innerHTML = '<div class="ws-h">Workspaces</div><div class="ws-l">' + workspaces.map(w =>
+      `<div class="ws-i${w.id === activeWs ? " cur" : ""}" data-wsid="${esc(w.id)}"><span class="wn">${esc(w.name)}</span><span class="wc">${w.count}</span>` +
+      `<span class="wa" data-wsren="${esc(w.id)}" title="Rename">Rename</span>` +
+      (workspaces.length > 1 ? `<span class="wa" data-wsdel="${esc(w.id)}" title="Delete workspace (repositories are kept on disk)">×</span>` : "") + `</div>`).join("") +
+      '</div><div class="ws-new"><input id="wsNew" placeholder="New workspace name" autocomplete="off" spellcheck="false"><button class="btn" id="wsAdd">Create</button></div>';
+  }
+  function open() {
+    const b = btn(); if (!b) return;
+    paint();
+    const r = b.getBoundingClientRect();
+    pop.style.left = Math.max(8, Math.min(r.left, innerWidth - 278)) + "px";
+    pop.style.top = (r.bottom + 6) + "px";
+    pop.hidden = false; b.setAttribute("aria-expanded", "true");
+  }
+  function close() { pop.hidden = true; const b = btn(); if (b) b.setAttribute("aria-expanded", "false"); }
+  async function act(path, body, msg) {
+    try { await post(path, body); if (msg) toast(msg); close(); await loadRepos(); }
+    catch (err) { toast(err.message); }
+  }
+  async function create() {
+    const name = $("#wsNew").value.trim();
+    if (!name) return toast("Give the workspace a name");
+    await act("/api/workspace-create", {name}, "Workspace created");
+  }
+  document.addEventListener("click", e => {
+    if (e.target.closest("#wsBtn")) return pop.hidden ? open() : close();
+    if (pop.hidden || !pop.contains(e.target)) return;
+    const ren = e.target.closest("[data-wsren]"), del = e.target.closest("[data-wsdel]");
+    if (ren) {
+      const w = workspaces.find(x => x.id === ren.dataset.wsren);
+      const name = prompt("Workspace name", w ? w.name : "");
+      if (name && name.trim()) act("/api/workspace-rename", {id: ren.dataset.wsren, name});
+      return;
+    }
+    if (del) {
+      const w = workspaces.find(x => x.id === del.dataset.wsdel);
+      if (confirm('Delete workspace "' + (w ? w.name : "") + '"? Its repositories stay on disk and appear under Recent.')) act("/api/workspace-delete", {id: del.dataset.wsdel});
+      return;
+    }
+    if (e.target.closest("#wsAdd")) return create();
+    const it = e.target.closest("[data-wsid]");
+    if (it && it.dataset.wsid !== activeWs) act("/api/workspace-switch", {id: it.dataset.wsid});
+    else if (it) close();
+  });
+  pop.addEventListener("keydown", e => {
+    if (e.key === "Enter" && e.target.id === "wsNew") { e.preventDefault(); create(); }
+    if (e.key === "Escape") close();
+  });
+  document.addEventListener("mousedown", e => { if (!pop.hidden && !pop.contains(e.target) && !e.target.closest("#wsBtn")) close(); });
+})();
+
+loadRepos().catch(e => toast(e.message));
+/* background refresh: skipped while the tab is hidden, never overlaps itself, redraws only on change */
+let pollBusy = false;
+async function poll() {
+  if (document.hidden || !state.repo || pollBusy) return;
+  pollBusy = true;
+  try { await refreshAll(true); } finally { pollBusy = false; }
+}
+setInterval(poll, 6000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+</script>
+</body>
+</html>

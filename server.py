@@ -1,0 +1,576 @@
+#!/usr/bin/env python3
+"""Rebasilisk: local interface for branches, commits and diffs. Standard library only."""
+import hashlib
+import json
+import os
+import uuid
+import re
+import subprocess
+import sys
+import threading
+import time
+import urllib.parse
+import urllib.request
+import webbrowser
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from urllib.parse import urlparse, parse_qs
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CONFIG_FILE = os.path.join(HERE, "config.json")
+LOCK = threading.Lock()
+STATE = {"repo": None}                 # repo of the request being handled (set under LOCK)
+CONFIG = {"workspaces": [], "active": None, "recent": []}   # a workspace = a named set of repositories (tabs)
+
+
+def new_id():
+    return uuid.uuid4().hex[:8]
+
+
+def ensure_workspace():
+    if not CONFIG["workspaces"]:
+        CONFIG["workspaces"].append({"id": "default", "name": "Default", "repos": []})
+    if not any(w["id"] == CONFIG["active"] for w in CONFIG["workspaces"]):
+        CONFIG["active"] = CONFIG["workspaces"][0]["id"]
+
+
+def active_ws():
+    ensure_workspace()
+    return next(w for w in CONFIG["workspaces"] if w["id"] == CONFIG["active"])
+
+
+def all_repos():
+    out = []
+    for w in CONFIG["workspaces"]:
+        for r in w["repos"]:
+            if r not in out:
+                out.append(r)
+    return out
+
+
+def load_config():
+    try:
+        with open(CONFIG_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        data = {}
+    wss = data.get("workspaces")
+    if not wss:
+        repos = data.get("repos") or ([data["repo"]] if data.get("repo") else [])  # old formats
+        wss = [{"id": "default", "name": "Default", "repos": repos}]
+    CONFIG["workspaces"] = [{"id": str(w.get("id") or new_id()), "name": str(w.get("name") or "Workspace")[:40],
+                             "repos": [r for r in (w.get("repos") or []) if r]} for w in wss if isinstance(w, dict)]
+    CONFIG["active"] = data.get("active")
+    CONFIG["recent"] = [r for r in (data.get("recent") or []) if r][:20]
+    ensure_workspace()
+
+
+def save_config():
+    with open(CONFIG_FILE, "w", encoding="utf-8") as f:
+        json.dump({"workspaces": CONFIG["workspaces"], "active": CONFIG["active"], "recent": CONFIG["recent"]}, f, indent=1)
+
+
+def run(*args):
+    if not STATE["repo"]:
+        raise RuntimeError("No repository selected.")
+    return subprocess.run(["git", "-C", STATE["repo"], *args],
+                          capture_output=True, text=True, errors="replace")
+
+
+def git(*args, check=True):
+    p = run(*args)
+    if check and p.returncode != 0:
+        raise RuntimeError((p.stderr or p.stdout).strip() or "Git error")
+    return p.stdout
+
+
+def ref(name):
+    # Reject names that git could read as options.
+    if not name or name.startswith("-"):
+        raise ValueError("Invalid reference")
+    return name
+
+
+
+
+def get_state():
+    current = git("branch", "--show-current", check=False).strip()
+    return {"repo": STATE["repo"], "current": current}
+
+
+def get_branches():
+    out = git("for-each-ref",
+              "--format=%(HEAD)|%(refname)|%(refname:short)|%(objectname:short)|%(committerdate:short)|%(subject)",
+              "refs/heads", "refs/remotes", check=False)
+    res = []
+    for line in out.splitlines():
+        head, full, short, sha, date, subject = line.split("|", 5)
+        if full.endswith("/HEAD"):
+            continue
+        res.append({"name": short, "full": full, "current": head == "*",
+                    "remote": full.startswith("refs/remotes/"),
+                    "sha": sha, "date": date, "subject": subject})
+    return res
+
+
+def get_graph(r=None, limit=400):
+    # One row per commit in topological order, with parent hashes; the lane layout is computed in the page.
+    args = ["log", "--topo-order", "-n%d" % limit, "--date=short", "--decorate=short",
+            "--pretty=format:%H%x1f%P%x1f%h%x1f%an%x1f%ae%x1f%ad%x1f%D%x1f%s"]
+    args += [ref(r)] if r else ["--all"]
+    rows = []
+    for line in git(*args, check=False).splitlines():
+        parts = line.split("\x1f", 7)
+        if len(parts) < 8:
+            continue
+        full, parents, short, author, email, date, deco, subject = parts
+        rows.append({"full": full, "parents": parents.split(), "short": short,
+                     "author": author, "email": email, "date": date,
+                     "refs": [d.strip() for d in deco.split(",") if d.strip()],
+                     "subject": subject})
+    return rows
+
+
+def get_status():
+    out = git("status", "--porcelain=v1", "--untracked-files=all", check=False)
+    res = {"staged": [], "unstaged": [], "untracked": []}
+    for line in out.splitlines():
+        x, y, path = line[0], line[1], line[3:]
+        if x == "?":
+            res["untracked"].append(path)
+            continue
+        if x != " ":
+            res["staged"].append({"code": x, "path": path})
+        if y != " ":
+            res["unstaged"].append({"code": y, "path": path})
+    return res
+
+
+def get_diff(q):
+    if q.get("commit"):
+        args = ["show", "--format=", "--no-color", "-M", ref(q["commit"])]
+    elif q.get("compare"):
+        a, _, b = q["compare"].partition("...")
+        args = ["diff", "--no-color", "-M", "%s...%s" % (ref(a), ref(b))]
+    elif q.get("work") == "staged":
+        args = ["diff", "--cached", "--no-color", "-M"]
+    elif q.get("work") == "unstaged":
+        args = ["diff", "--no-color", "-M"]
+    else:
+        raise ValueError("Invalid diff request")
+    if q.get("path"):
+        args += ["--", q["path"]]
+    return git(*args, check=False)
+
+
+def get_commit(sha):
+    sha = ref(sha)
+    meta = git("show", "-s", "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%ad%x1f%B",
+               "--date=format:%Y-%m-%d %H:%M", sha)
+    full, parents, author, email, date, message = meta.split("\x1f", 5)
+    names = git("show", "--format=", "--name-status", "-M", sha, check=False).splitlines()
+    nums = git("show", "--format=", "--numstat", "-M", sha, check=False).splitlines()
+    files = []
+    for name_line, num_line in zip(names, nums):
+        st = name_line.split("\t")
+        nu = num_line.split("\t")
+        add = nu[0] if nu[0].isdigit() else "0"
+        dele = nu[1] if nu[1].isdigit() else "0"
+        files.append({"status": st[0][:1], "path": st[-1], "add": int(add), "del": int(dele)})
+    return {"sha": full, "parents": parents.split(), "author": author, "email": email, "date": date,
+            "message": message.strip("\n"), "files": files}
+
+
+def get_extras():
+    stashes = []
+    for line in git("stash", "list", "--format=%gd%x1f%s", check=False).splitlines():
+        name, _, subject = line.partition("\x1f")
+        stashes.append({"ref": name, "subject": subject})
+    tags = [t for t in git("tag", "--sort=-creatordate", check=False).splitlines() if t]
+    return {"stashes": stashes, "tags": tags}
+
+
+# ---------- author avatars ----------
+# Photos come from the forge the repo lives on, never from third parties:
+#   GitHub  : noreply emails map straight to the avatar; other emails via the commit API
+#   GitLab  : /api/v4/avatar?email=... on the repo's own host (set REBASILISK_GITLAB_TOKEN if it needs sign-in)
+# When the forge has no photo, Gravatar is the fallback (a SHA-256 hash of the email is sent to gravatar.com;
+# set REBASILISK_ALLOW_GRAVATAR=0 to turn it off). No photo anywhere -> 404 -> the page keeps the initials.
+AVATARS = {}                       # (host, email) -> (expires_at, (bytes, content_type) | None)
+HOST_RE = re.compile(r"^[A-Za-z0-9.-]+$")
+
+
+def remote_info(email):
+    # Runs under the lock: host and path of the repo's remote, plus one commit by this author.
+    url = git("remote", "get-url", "origin", check=False).strip()
+    if not url:
+        names = git("remote", check=False).split()
+        url = git("remote", "get-url", names[0], check=False).strip() if names else ""
+    m = re.match(r"^[a-z+]+://(?:[^@/]*@)?([^/:]+)(?::\d+)?/(.*)$", url) or re.match(r"^(?:[^@/]+@)?([^:/]+):(.*)$", url)
+    if not m or not HOST_RE.match(m.group(1)):
+        return None
+    path = re.sub(r"\.git$", "", m.group(2).strip("/"))
+    sha = git("log", "-n1", "--all", "--fixed-strings", "--author=" + email, "--format=%H", check=False).strip()
+    return m.group(1).lower(), path, sha
+
+
+def http_get(url, headers=None, limit=1000000):
+    req = urllib.request.Request(url, headers=dict({"User-Agent": "Rebasilisk"}, **(headers or {})))
+    with urllib.request.urlopen(req, timeout=5) as r:
+        return r.read(limit + 1)[:limit], r.headers.get("Content-Type", "")
+
+
+def avatar_url(host, path, email, sha):
+    local, _, domain = email.rpartition("@")
+    if domain.lower() == "users.noreply.github.com":
+        uid, plus, _user = local.partition("+")
+        if plus:
+            return "https://avatars.githubusercontent.com/u/%s?s=64" % urllib.parse.quote(uid)
+        return "https://github.com/%s.png?size=64" % urllib.parse.quote(local)
+    if host == "github.com":
+        if not sha:
+            return None
+        data, _ = http_get("https://api.github.com/repos/%s/commits/%s" % (urllib.parse.quote(path), urllib.parse.quote(sha)))
+        url = ((json.loads(data).get("author") or {}).get("avatar_url"))
+        return url + ("&" if "?" in url else "?") + "s=64" if url else None
+    token = os.environ.get("REBASILISK_GITLAB_TOKEN") or os.environ.get("GITLAB_TOKEN")
+    data, _ = http_get("https://%s/api/v4/avatar?email=%s&size=64" % (host, urllib.parse.quote(email)),
+                       {"PRIVATE-TOKEN": token} if token else None)
+    url = json.loads(data).get("avatar_url")
+    if not url:
+        return None
+    url = urllib.parse.urljoin("https://%s/" % host, url)
+    h = urllib.parse.urlparse(url).hostname or ""
+    return url if h == host else None
+
+
+def gravatar_url(email):
+    if os.environ.get("REBASILISK_ALLOW_GRAVATAR") == "0":
+        return None
+    digest = hashlib.sha256(email.strip().lower().encode("utf-8")).hexdigest()
+    return "https://gravatar.com/avatar/%s?s=64&d=404" % digest
+
+
+def avatar_for(repo, email):
+    info = call_repo(repo, lambda p: remote_info(email), {})   # lock released before any network call
+    if not info:
+        return None
+    key = (info[0], email.lower())
+    now = time.time()
+    hit = AVATARS.get(key)
+    if hit and hit[0] > now:
+        return hit[1]
+    result = None
+    for make in (lambda: avatar_url(info[0], info[1], email, info[2]), lambda: gravatar_url(email)):
+        try:
+            url = make()
+            if url:
+                data, ctype = http_get(url)
+                if ctype.startswith("image/") and data:
+                    result = (data, ctype.split(";")[0])
+                    break
+        except Exception:
+            pass
+    AVATARS[key] = (now + (86400 if result else 600), result)
+    return result
+
+
+def checkout(body):
+    name = ref(body.get("name"))
+    if body.get("remote"):
+        local = name.split("/", 1)[1]
+        exists = run("show-ref", "--verify", "--quiet", "refs/heads/" + local).returncode == 0
+        p = run("checkout", local) if exists else run("checkout", "--track", name)
+    else:
+        p = run("checkout", name)
+    if p.returncode != 0:
+        raise RuntimeError((p.stderr or p.stdout).strip() or "Checkout failed")
+    return {"ok": True}
+
+
+def fetch():
+    p = run("fetch", "--all", "--prune")
+    if p.returncode != 0:
+        raise RuntimeError((p.stderr or p.stdout).strip() or "Fetch failed")
+    return {"ok": True}
+
+
+def pull():
+    p = run("pull", "--ff-only")
+    if p.returncode != 0:
+        raise RuntimeError((p.stderr or p.stdout).strip() or "Pull failed")
+    return {"ok": True}
+
+
+def push():
+    # Current branch; sets the upstream on first push.
+    up = run("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}")
+    args = ["push"] if up.returncode == 0 else ["push", "-u", "origin", "HEAD"]
+    p = run(*args)
+    if p.returncode != 0:
+        raise RuntimeError((p.stderr or p.stdout).strip() or "Push failed")
+    return {"ok": True}
+
+
+def paths_arg(body):
+    paths = body.get("paths")
+    if not isinstance(paths, list) or not paths or not all(isinstance(x, str) and x for x in paths):
+        raise ValueError("No files given")
+    return paths
+
+
+def stage(body):
+    p = run("add", "--", *paths_arg(body))
+    if p.returncode != 0:
+        raise RuntimeError((p.stderr or p.stdout).strip() or "Could not stage")
+    return {"ok": True}
+
+
+def unstage(body):
+    p = run("reset", "-q", "--", *paths_arg(body))
+    if p.returncode != 0:
+        raise RuntimeError((p.stderr or p.stdout).strip() or "Could not unstage")
+    return {"ok": True}
+
+
+def commit(body):
+    msg = (body.get("message") or "").strip()
+    if not msg:
+        raise ValueError("Write a commit message first")
+    p = run("commit", "-m", msg)
+    if p.returncode != 0:
+        raise RuntimeError((p.stderr or p.stdout).strip() or "Commit failed")
+    return {"ok": True}
+
+
+def new_branch(body):
+    name = ref(body.get("name"))
+    p = run("switch", "-c", name)
+    if p.returncode != 0:
+        raise RuntimeError((p.stderr or p.stdout).strip() or "Could not create branch")
+    return {"ok": True}
+
+
+def resolve_repo(path):
+    path = os.path.expanduser((path or "").strip())
+    if not path or not os.path.isdir(path):
+        raise RuntimeError("Folder not found")
+    p = subprocess.run(["git", "-C", path, "rev-parse", "--show-toplevel"],
+                       capture_output=True, text=True)
+    if p.returncode != 0:
+        raise RuntimeError("This folder is not a git repository")
+    return p.stdout.strip()
+
+
+def remember(path):
+    if path in CONFIG["recent"]:
+        CONFIG["recent"].remove(path)
+    CONFIG["recent"].insert(0, path)
+    del CONFIG["recent"][20:]
+
+
+def open_repo(path):
+    top = resolve_repo(path)
+    ws = active_ws()
+    if top not in ws["repos"]:
+        ws["repos"].append(top)
+    if top in CONFIG["recent"]:
+        CONFIG["recent"].remove(top)
+    save_config()
+    return {"repo": top}
+
+
+def close_repo(path):
+    ws = active_ws()
+    if path in ws["repos"]:
+        ws["repos"].remove(path)
+        remember(path)
+        save_config()
+    return {"ok": True}
+
+
+def repo_item(p):
+    return {"path": p, "name": os.path.basename(p.rstrip("/")) or p}
+
+
+def list_repos():
+    ws = active_ws()
+    known = []
+    for p in CONFIG["recent"] + all_repos():
+        if p not in ws["repos"] and p not in known and os.path.isdir(p):
+            known.append(p)
+    return {"repos": [repo_item(p) for p in ws["repos"]],
+            "workspaces": [{"id": w["id"], "name": w["name"], "count": len(w["repos"])} for w in CONFIG["workspaces"]],
+            "active": ws["id"],
+            "recent": [repo_item(p) for p in known[:12]]}
+
+
+def clean_name(name):
+    name = " ".join(str(name or "").split())[:40]
+    if not name:
+        raise RuntimeError("Give the workspace a name")
+    return name
+
+
+def find_ws(wid):
+    for w in CONFIG["workspaces"]:
+        if w["id"] == wid:
+            return w
+    raise RuntimeError("Workspace not found")
+
+
+def ws_create(body):
+    w = {"id": new_id(), "name": clean_name(body.get("name")), "repos": []}
+    CONFIG["workspaces"].append(w)
+    CONFIG["active"] = w["id"]
+    save_config()
+    return {"id": w["id"]}
+
+
+def ws_switch(body):
+    CONFIG["active"] = find_ws(body.get("id"))["id"]
+    save_config()
+    return {"ok": True}
+
+
+def ws_rename(body):
+    find_ws(body.get("id"))["name"] = clean_name(body.get("name"))
+    save_config()
+    return {"ok": True}
+
+
+def ws_delete(body):
+    w = find_ws(body.get("id"))
+    if len(CONFIG["workspaces"]) < 2:
+        raise RuntimeError("You need at least one workspace")
+    CONFIG["workspaces"].remove(w)
+    for r in reversed(w["repos"]):
+        remember(r)
+    ensure_workspace()
+    save_config()
+    return {"ok": True}
+
+
+def pick_folder():
+    # Native macOS folder picker. Runs without the lock so other requests are not blocked.
+    script = 'POSIX path of (choose folder with prompt "Choose a git repository")'
+    try:
+        p = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
+    except OSError:
+        raise RuntimeError("The folder picker only works on macOS.")
+    if p.returncode != 0:
+        return {"cancelled": True}
+    with LOCK:
+        return open_repo(p.stdout.strip())
+
+
+GLOBAL_GET = {"/api/repos": lambda p: list_repos()}
+GLOBAL_POST = {
+    "/api/open": lambda p: open_repo(p.get("path")),
+    "/api/close": lambda p: close_repo(p.get("path")),
+    "/api/workspace-create": lambda p: ws_create(p),
+    "/api/workspace-switch": lambda p: ws_switch(p),
+    "/api/workspace-rename": lambda p: ws_rename(p),
+    "/api/workspace-delete": lambda p: ws_delete(p),
+}
+REPO_GET = {
+    "/api/state": lambda p: get_state(),
+    "/api/branches": lambda p: get_branches(),
+    "/api/status": lambda p: get_status(),
+    "/api/extras": lambda p: get_extras(),
+    "/api/graph": lambda p: get_graph(p.get("ref")),
+    "/api/commit": lambda p: get_commit(p.get("sha")),
+    "/api/diff": lambda p: {"text": get_diff(p)},
+}
+REPO_POST = {
+    "/api/checkout": lambda p: checkout(p),
+    "/api/fetch": lambda p: fetch(),
+    "/api/pull": lambda p: pull(),
+    "/api/push": lambda p: push(),
+    "/api/new-branch": lambda p: new_branch(p),
+    "/api/stage": lambda p: stage(p),
+    "/api/unstage": lambda p: unstage(p),
+    "/api/commit-create": lambda p: commit(p),
+}
+
+
+def call_repo(repo, fn, params):
+    # Every repo route runs under the lock with STATE["repo"] pointing at the requested tab.
+    with LOCK:
+        if not repo or repo not in all_repos():
+            raise RuntimeError("Repository is not open")
+        STATE["repo"] = repo
+        return fn(params)
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def send_bytes(self, data, ctype, code=200, cache="no-store"):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", cache)
+        self.end_headers()
+        self.wfile.write(data)
+
+    def send_json(self, obj, code=200):
+        data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_bytes(data, "application/json; charset=utf-8", code)
+
+    def do_GET(self):
+        u = urlparse(self.path)
+        q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        try:
+            if u.path == "/":
+                with open(os.path.join(HERE, "index.html"), "rb") as f:
+                    return self.send_bytes(f.read(), "text/html; charset=utf-8")
+            if u.path == "/api/avatar":
+                email = q.get("email", "")
+                res = avatar_for(q.get("repo"), email) if "@" in email and len(email) < 200 else None
+                if res:
+                    return self.send_bytes(res[0], res[1], cache="private, max-age=86400")
+                return self.send_bytes(b"", "text/plain", 404, cache="private, max-age=600")
+            if u.path in GLOBAL_GET:
+                with LOCK:
+                    return self.send_json(GLOBAL_GET[u.path](q))
+            if u.path in REPO_GET:
+                return self.send_json(call_repo(q.get("repo"), REPO_GET[u.path], q))
+            return self.send_json({"error": "Not found"}, 404)
+        except Exception as e:
+            self.send_json({"error": str(e)}, 400)
+
+    def do_POST(self):
+        u = urlparse(self.path)
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            body = json.loads(self.rfile.read(n) or b"{}")
+            if u.path == "/api/pick":
+                return self.send_json(pick_folder())
+            if u.path in GLOBAL_POST:
+                with LOCK:
+                    return self.send_json(GLOBAL_POST[u.path](body))
+            if u.path in REPO_POST:
+                return self.send_json(call_repo(body.get("repo"), REPO_POST[u.path], body))
+            return self.send_json({"error": "Not found"}, 404)
+        except Exception as e:
+            self.send_json({"error": str(e)}, 400)
+
+
+if __name__ == "__main__":
+    load_config()
+    if len(sys.argv) > 1:
+        try:
+            open_repo(sys.argv[1])
+        except RuntimeError as e:
+            print(e)
+    port = int(os.environ.get("PORT", "8765"))
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    url = "http://127.0.0.1:%d" % port
+    print("Rebasilisk running at %s (Ctrl+C to quit)" % url)
+    if os.environ.get("NO_BROWSER") != "1":
+        threading.Timer(0.8, webbrowser.open, args=[url]).start()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
