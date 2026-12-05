@@ -21,7 +21,13 @@ On macOS you can also double-click `start.command`. Set `PORT=8766` to use anoth
 ./macos/build.sh --install     # builds Rebasilisk.app and copies it to ~/Applications
 ```
 
-A native window (WKWebView) around the same server: Dock icon, Cmd+Q stops the server, links open in your browser. It needs `python3` and the Xcode command line tools to build. The copy inside the app keeps its own workspaces in `~/Library/Application Support/Rebasilisk/`; rebuild to pick up code changes. The app is ad-hoc signed, so the first time use right-click, Open.
+A native window (WKWebView) around the same server: Dock icon, Cmd+Q stops the server, links open in your browser. It needs `python3` and the Xcode command line tools to build. The app keeps its own workspaces in `~/Library/Application Support/Rebasilisk/`. The app is ad-hoc signed, so the first time use right-click, Open.
+
+### Changing the code
+
+The app bundles its own copy of `server.py` and `index.html`, so edits do not reach it until you rebuild (`./macos/build.sh --install`, then quit and reopen the app).
+
+While developing, use the browser version instead: run `python3 server.py` and open `http://localhost:8765`. `index.html` is read on every request, so reloading the page is enough for UI changes; after editing `server.py`, restart the server. Rebuild the app only when you want the final version in it.
 
 ## What it does
 
