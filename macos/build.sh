@@ -11,9 +11,9 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" build/icon.iconset
 swiftc -O -swift-version 5 -o "$APP/Contents/MacOS/Rebasilisk" macos/Rebasilisk.swift
 cp server.py index.html "$APP/Contents/Resources/"
 
-# icon: the 128px logo scaled up to the sizes iconutil expects
+# icon: macos/AppIcon-1024.png (824px tile with the standard margin) scaled to the sizes iconutil expects
 for s in 16 32 64 128 256 512 1024; do
-  sips -s format png -z $s $s rebasilisk-logo-128.png --out build/icon.iconset/s$s.png >/dev/null
+  sips -s format png -z $s $s macos/AppIcon-1024.png --out build/icon.iconset/s$s.png >/dev/null
 done
 cd build/icon.iconset
 mv s16.png icon_16x16.png; cp s32.png icon_16x16@2x.png; mv s32.png icon_32x32.png; cp s64.png icon_32x32@2x.png
