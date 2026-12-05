@@ -267,7 +267,7 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 .file-h:first-child { margin-top:0; }
 .fstats { display:flex; gap:8px; font-size:12px; }
 /* each hunk is a closed rounded card: .hunkcard > .hunk (header, click to collapse) + .ln lines */
-.hunkcard { margin:8px 0 0; border:1px solid var(--line); border-radius:var(--r-ctl); overflow:hidden; }
+.hunkcard { width:max-content; min-width:calc(100% - 2px); margin:8px 0 0;border:1px solid var(--line); border-radius:var(--r-ctl); overflow:hidden; }
 .hunk { display:flex; align-items:center; gap:6px; padding:3px 10px; background:var(--hunkbg); color:var(--muted); cursor:pointer; user-select:none; }
 .hunk:hover { color:var(--text); }
 .hcaret { width:10px; flex:none; font-size:10px; color:var(--faint); text-align:center; }
