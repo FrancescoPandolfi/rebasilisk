@@ -22,6 +22,8 @@
   --addbg:#0f3a31; --addgutter:#0d4a3c; --addfg:#9ff0cf;
   --delbg:#43192a; --delgutter:#64202f; --delfg:#ffb4c0;
   --hunkbg:#222221;
+  /* syntax colors inside diff lines */
+  --hl-kw:#c4a5f8; --hl-str:#8fe0b4; --hl-num:#f0b85c; --hl-com:#7d7973; --hl-fn:#8fbcff; --hl-ty:#f2c98a;
   /* secondary tokens (so the light theme can override them) */
   --text2:#c9c6c2; --body:#b3afaa; --gutter:#151514; --scroll:#34322f; --scroll-h:#46433f;
   --wip-fg:#f3c477; --pill-local-fg:#a9cdff; --pill-remote-fg:#cdb6fa;
@@ -279,6 +281,8 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 .ln .sg { text-align:center; user-select:none; }
 .ln .cd { padding-right:16px; }
 .ln.ctx .cd { color:var(--text2); }
+.ln .cd .k { color:var(--hl-kw); } .ln .cd .s { color:var(--hl-str); } .ln .cd .n { color:var(--hl-num); }
+.ln .cd .c { color:var(--hl-com); font-style:italic; } .ln .cd .f { color:var(--hl-fn); } .ln .cd .t { color:var(--hl-ty); }
 .ln.add { background:var(--addbg); } .ln.add .cd, .ln.add .sg { color:var(--addfg); } .ln.add .gt { background:var(--addgutter); color:var(--add-gutter-fg); }
 .ln.del { background:var(--delbg); } .ln.del .cd, .ln.del .sg { color:var(--delfg); } .ln.del .gt { background:var(--delgutter); color:var(--del-gutter-fg); }
 
@@ -346,6 +350,7 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
   --addbg:#dcf3e8; --addgutter:#bfe8d4; --addfg:#0e5a3e;
   --delbg:#fbe1e6; --delgutter:#f5c3cc; --delfg:#8f1f33;
   --hunkbg:#ebeae7;
+  --hl-kw:#7a4fc4; --hl-str:#17744c; --hl-num:#a35f00; --hl-com:#8a857e; --hl-fn:#2457a6; --hl-ty:#8a5a00;
   --text2:#3a3835; --body:#55514d; --gutter:#f1efec; --scroll:#cfcbc6; --scroll-h:#b9b4ae;
   --wip-fg:#8a5a00; --pill-local-fg:#2457a6; --pill-remote-fg:#6b3fb5;
   --add-gutter-fg:#1a6b4d; --del-gutter-fg:#9b2a3d; --on-accent:#ffffff;
@@ -1084,8 +1089,44 @@ function renderWipDetails() {
 })();
 
 /* ---------- center: diff replaces the graph ---------- */
-function renderPatch(text) {
-  const out = [];
+/* ---------- syntax highlighting for diff lines (per line, no multi-line state) ---------- */
+const HL_KW = new Set(("function return if else for while do switch case break continue new this class extends super import export from default const let var async await yield try catch finally throw typeof instanceof in of delete void static public private protected interface type enum implements package namespace use mod pub fn impl struct trait match mut ref self def lambda pass raise with as is not and or None True False elif except global nonlocal print echo fi then done esac select where join group order by limit insert update values create table alter drop null true false undefined nil end begin unless module require func go defer chan range map int string bool float double char long short byte final abstract override readonly get set").split(" "));
+function hlStyle(file) {
+  const ext = (file.split(".").pop() || "").toLowerCase();
+  if (/^(py|sh|bash|zsh|rb|yml|yaml|toml|ini|conf|cfg|pl|r|mk|dockerfile|gitignore)$/.test(ext) || /(^|\/)(Makefile|Dockerfile)$/.test(file)) return "hash";
+  if (/^(sql|lua|hs)$/.test(ext)) return "dash";
+  if (/^(html|htm|xml|svg|vue|xhtml)$/.test(ext)) return "markup";
+  if (/^(json|lock|md|txt|csv|log)$/.test(ext)) return ext === "json" ? "json" : "plain";
+  return "slash";
+}
+function hlCode(code, style) {
+  if (style === "plain" || code.length > 600) return esc(code);
+  const com = style === "hash" ? "#.*" : style === "dash" ? "--.*" : style === "markup" ? "<!--.*?(?:-->|$)" : "\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|^\\s*\\*.*";
+  const tag = style === "markup" ? "|(<\\/?[A-Za-z][\\w:-]*)" : "";
+  const re = new RegExp("(" + com + ")|(\"(?:[^\"\\\\]|\\\\.)*\"?|'(?:[^'\\\\]|\\\\.)*'?|`(?:[^`\\\\]|\\\\.)*`?)|(\\b0x[\\da-fA-F]+\\b|\\b\\d[\\d_]*(?:\\.\\d+)?\\b)" + tag + "|([A-Za-z_$][\\w$]*)", "g");
+  let out = "", last = 0, m;
+  while ((m = re.exec(code))) {
+    out += esc(code.slice(last, m.index));
+    last = m.index + m[0].length;
+    const w = m[0];
+    let c = "";
+    if (m[1]) c = "c";
+    else if (m[2]) c = style === "json" && /^\s*:/.test(code.slice(last)) ? "f" : "s";
+    else if (m[3]) c = "n";
+    else if (style === "markup" && m[4]) c = "k";
+    else {
+      const id = m[5] !== undefined ? m[5] : m[4];
+      if (style !== "markup" && HL_KW.has(id)) c = "k";
+      else if (/^[A-Z][\w$]*[a-z]/.test(id)) c = "t";
+      else if (code.charAt(last) === "(" ) c = "f";
+    }
+    out += c ? `<span class="${c}">${esc(w)}</span>` : esc(w);
+  }
+  return out + esc(code.slice(last));
+}
+
+function renderPatch(text, file) {
+  const out = [], hs = hlStyle(file || "");
   let oldN = 0, newN = 0, inHunk = false, open = false;
   for (const line of text.split("\n")) {
     if (line.startsWith("@@")) {
@@ -1104,7 +1145,7 @@ function renderPatch(text) {
     if (sign === "+") { cls = "add"; n = newN++; s = "+"; }
     else if (sign === "-") { cls = "del"; o = oldN++; s = "−"; }
     else { o = oldN++; n = newN++; }
-    out.push(`<div class="ln ${cls}"><span class="gt">${o}</span><span class="gt">${n}</span><span class="sg">${s}</span><span class="cd">${esc(code)}</span></div>`);
+    out.push(`<div class="ln ${cls}"><span class="gt">${o}</span><span class="gt">${n}</span><span class="sg">${s}</span><span class="cd">${hlCode(code, hs)}</span></div>`);
   }
   if (open) out.push("</div>");
   return out.join("");
@@ -1123,7 +1164,7 @@ function splitFiles(text) {
       if (line.startsWith("+")) add++;
       else if (line.startsWith("-")) del++;
     }
-    const body = renderPatch(part) || '<div class="empty-state">Binary file or no textual changes</div>';
+    const body = renderPatch(part, name) || '<div class="empty-state">Binary file or no textual changes</div>';
     const kind = /^new file mode/m.test(part) ? ["A", "Added"] : /^deleted file mode/m.test(part) ? ["D", "Deleted"]
       : /^rename from/m.test(part) ? ["R", "Renamed"] : ["M", "Modified"];
     const head = `<div class="file-h"><span class="fh-l"><span>${esc(name)}</span><span class="chip chip-${kind[0]}">${kind[1]}</span></span><span class="fstats"><span class="ad">+${add}</span><span class="de">−${del}</span></span></div>`;
