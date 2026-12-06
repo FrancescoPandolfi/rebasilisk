@@ -185,9 +185,15 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 .side-tg { flex:none; display:grid; place-items:center; width:28px; height:28px; padding:0; background:transparent; border:1px solid transparent; border-radius:var(--r-ctl); color:var(--muted); cursor:pointer; }
 .side-tg:hover { background:var(--raised); color:var(--text); }
 .side-tg svg { width:16px; height:16px; }
-.side-tg[hidden] { display:none; }
-.layout.side-off { grid-template-columns:minmax(320px,1fr) var(--gap) var(--wr,440px); }
-.layout.side-off .sidebar, .layout.side-off #rsL { display:none; }
+.layout.side-compact { grid-template-columns:62px var(--gap) minmax(320px,1fr) var(--gap) var(--wr,440px); }
+.layout.side-compact #rsL { pointer-events:none; }
+.layout.side-compact .filter { justify-content:center; padding:8px 0; }
+.layout.side-compact .filter input { display:none; }
+.layout.side-compact .acc-wrap { padding:8px 6px; }
+.sc-cell { display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 0; border:1px solid var(--line); border-radius:10px; background:transparent; color:var(--muted); cursor:pointer; font:inherit; }
+.sc-cell:hover { background:var(--hover); color:var(--text); }
+.sc-cell b { font-size:14px; font-weight:600; color:var(--text); }
+.sc-cell span { font-size:10px; }
 .filter input { flex:1; min-width:0; background:var(--canvas); border:1px solid var(--line); border-radius:var(--r-ctl); padding:5px 9px; outline:none; }
 .filter input:focus { border-color:var(--accent-line); }
 .side-scroll { overflow:auto; flex:1; min-height:0; padding:4px 0 12px; }
@@ -379,7 +385,6 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
   <nav class="tabs" id="tabs"></nav>
 
   <header class="toolbar">
-    <button class="side-tg side-open" id="sideOpen" title="Show sidebar" aria-label="Show sidebar" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg></button>
     <button class="tbox pick" id="branchBtn" aria-haspopup="listbox" aria-expanded="false" title="Switch branch">
       <span class="lab">branch</span>
       <span class="vrow"><span class="val" id="curBranch">no repo</span><svg class="vcaret" viewBox="0 0 24 24"><path d="M7 14l5-5 5 5"/></svg></span>
@@ -404,7 +409,7 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 
   <main class="layout">
     <aside class="sidebar">
-      <div class="filter"><input id="filter" placeholder="Filter branches"><button class="side-tg" id="sideClose" title="Hide sidebar" aria-label="Hide sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg></button></div>
+      <div class="filter"><input id="filter" placeholder="Filter branches"><button class="side-tg" id="sideClose" title="Compact sidebar" aria-label="Compact sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg></button></div>
       <div class="acc-wrap" id="side"></div>
     </aside>
 
@@ -623,6 +628,12 @@ function renderSidebar() {
   document.querySelectorAll(".acc-b[data-body]").forEach(el => keep[el.dataset.body] = el.scrollTop);
   const local = state.branches.filter(b => !b.remote), remote = state.branches.filter(b => b.remote);
   const ex = state.extras;
+  if (document.querySelector(".layout").classList.contains("side-compact")) {
+    const cell = (k, label, n) => `<button class="sc-cell" data-sc="${k}" title="${label}: ${n}"><b>${n}</b><span>${label}</span></button>`;
+    $("#side").innerHTML = cell("local", "Local", local.length) + cell("remote", "Remote", remote.length) +
+      cell("stash", "Stash", ex.stashes.length) + cell("tags", "Tags", ex.tags.length);
+    return;
+  }
   $("#side").innerHTML =
     section("local", "Local", local.length, tree(local, false)) +
     section("remote", "Remote", remote.length, tree(remote, true)) +
@@ -740,19 +751,26 @@ function leafRow(b, label, pad) {
   document.addEventListener("scroll", hide, true);
 })();
 
-/* hide / show the branches sidebar */
+/* compact / full branches sidebar: compact keeps only the section counts */
 (function () {
-  const layout = document.querySelector(".layout"), openB = document.getElementById("sideOpen");
-  const set = off => {
-    layout.classList.toggle("side-off", off);
-    openB.hidden = !off;
-    try { localStorage.setItem("sideOff", off ? "1" : ""); } catch (e) {}
+  const layout = document.querySelector(".layout"), btn = document.getElementById("sideClose");
+  const set = on => {
+    layout.classList.toggle("side-compact", on);
+    btn.title = btn.ariaLabel = on ? "Expand sidebar" : "Compact sidebar";
+    try { localStorage.setItem("sideCompact", on ? "1" : ""); } catch (e) {}
+    if (typeof renderSidebar === "function" && state.branches) renderSidebar();
   };
-  document.getElementById("sideClose").addEventListener("click", () => set(true));
-  openB.addEventListener("click", () => set(false));
-  let off = false;
-  try { off = !!localStorage.getItem("sideOff"); } catch (e) {}
-  set(off);
+  btn.addEventListener("click", () => set(!layout.classList.contains("side-compact")));
+  document.getElementById("side").addEventListener("click", e => {
+    const c = e.target.closest(".sc-cell");
+    if (!c) return;
+    state.collapsed.delete("sec:" + c.dataset.sc);
+    try { localStorage.setItem("accOpen", JSON.stringify(ACC_KEYS.filter(k => !state.collapsed.has("sec:" + k)))); } catch (e2) {}
+    set(false);
+  });
+  let on = false;
+  try { on = !!localStorage.getItem("sideCompact"); } catch (e) {}
+  set(on);
 })();
 
 /* resize the left and right columns from the gutter handles */
