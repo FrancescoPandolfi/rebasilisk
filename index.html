@@ -227,6 +227,22 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 
 /* ---------- graph ---------- */
 .grow { display:grid; grid-template-columns:var(--c-refs,190px) var(--c-graph,min(calc(var(--gw, 2) * 18px + 14px), 260px)) minmax(0,1fr) var(--c-date,96px) var(--c-author,130px) var(--c-sha,70px); align-items:center; height:30px; line-height:30px; white-space:nowrap; font-size:12.5px; padding-right:10px; min-width:0; }
+.grow { padding-right:30px; }
+.gh { position:relative; }
+.col-cog { position:absolute; right:4px; top:50%; width:22px; height:22px; margin-top:-11px; display:grid; place-items:center; padding:0; background:transparent; border:1px solid transparent; border-radius:var(--r-ctl); color:var(--muted); cursor:pointer; }
+.col-cog:hover, .col-cog.on { background:var(--raised); color:var(--text); }
+.col-cog svg { width:14px; height:14px; }
+#colpop { position:fixed; z-index:70; width:190px; padding:6px; background:var(--panel2); border:1px solid var(--line-strong); border-radius:10px; box-shadow:0 12px 32px var(--shadow); }
+#colpop .cp-t { padding:5px 8px 6px; font-size:10.5px; font-weight:600; color:var(--muted); }
+.cp-i { display:flex; align-items:center; gap:9px; height:28px; padding:0 8px; border-radius:6px; cursor:pointer; font-size:12.5px; color:var(--text2); user-select:none; }
+.cp-i:hover { background:var(--hover); color:var(--text); }
+.cp-i input { margin:0; accent-color:var(--accent); }
+/* hidden columns: the track collapses to 0 and the cells are not painted */
+.graph-pane.hc-refs { --c-refs:0px !important; } .graph-pane.hc-refs .grow > :nth-child(1) { visibility:hidden; overflow:hidden; }
+.graph-pane.hc-graph { --c-graph:0px !important; } .graph-pane.hc-graph .grow > :nth-child(2) { visibility:hidden; overflow:hidden; }
+.graph-pane.hc-date { --c-date:0px !important; } .graph-pane.hc-date .grow > :nth-child(4) { visibility:hidden; overflow:hidden; }
+.graph-pane.hc-author { --c-author:0px !important; } .graph-pane.hc-author .grow > :nth-child(5) { visibility:hidden; overflow:hidden; }
+.graph-pane.hc-sha { --c-sha:0px !important; } .graph-pane.hc-sha .grow > :nth-child(6) { visibility:hidden; overflow:hidden; }
 .gh { height:28px; font-size:10.5px; color:var(--muted); background:var(--panel); border-bottom:1px solid var(--line); }
 .gh > div { padding-left:6px; position:relative; }
 /* column resize handles in the table header: right edge for refs/graph, left edge for date/author/commit */
@@ -416,7 +432,7 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
     <div class="col-rs" id="rsL" data-side="l" title="Drag to resize, double-click to reset"></div>
     <section class="graph-pane">
       <div id="graphView" class="gv">
-        <div class="grow gh"><div>Branch / tag<span class="th-rs" data-col="refs" data-dir="1"></span></div><div>Graph<span class="th-rs" data-col="graph" data-dir="1"></span></div><div>Commit message</div><div>Date<span class="th-rs" data-col="date" data-dir="-1"></span></div><div>Author<span class="th-rs" data-col="author" data-dir="-1"></span></div><div>Commit<span class="th-rs" data-col="sha" data-dir="-1"></span></div></div>
+        <div class="grow gh"><div>Branch / tag<span class="th-rs" data-col="refs" data-dir="1"></span></div><div>Graph<span class="th-rs" data-col="graph" data-dir="1"></span></div><div>Commit message</div><div>Date<span class="th-rs" data-col="date" data-dir="-1"></span></div><div>Author<span class="th-rs" data-col="author" data-dir="-1"></span></div><div>Commit<span class="th-rs" data-col="sha" data-dir="-1"></span></div><button class="col-cog" id="colCog" title="Columns" aria-label="Columns" aria-haspopup="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
         <div class="side-scroll" id="log" style="padding:0"></div>
       </div>
       <div id="diffView" class="diff-pane" hidden>
@@ -726,6 +742,42 @@ function leafRow(b, label, pad) {
     if (!h) return;
     delete w[h.dataset.col]; apply(); save();
   });
+})();
+
+/* choose which table columns are visible (cog at the end of the header) */
+(function () {
+  const pane = document.querySelector(".graph-pane"), cog = document.getElementById("colCog");
+  const COLS = [["refs", "Branch / tag"], ["graph", "Graph"], ["date", "Date"], ["author", "Author"], ["sha", "Commit"]];
+  let hid = [];
+  try { hid = JSON.parse(localStorage.getItem("colsHidden") || "[]"); } catch (e) {}
+  const apply = () => {
+    for (const [k] of COLS) pane.classList.toggle("hc-" + k, hid.includes(k));
+    try { localStorage.setItem("colsHidden", JSON.stringify(hid)); } catch (e) {}
+  };
+  apply();
+  const pop = document.createElement("div");
+  pop.id = "colpop"; pop.hidden = true;
+  document.body.appendChild(pop);
+  const close = () => { pop.hidden = true; cog.classList.remove("on"); };
+  cog.addEventListener("click", e => {
+    e.stopPropagation();
+    if (!pop.hidden) return close();
+    pop.innerHTML = '<div class="cp-t">Columns</div>' + COLS.map(([k, l]) =>
+      `<label class="cp-i"><input type="checkbox" data-k="${k}"${hid.includes(k) ? "" : " checked"}>${l}</label>`).join("");
+    const r = cog.getBoundingClientRect();
+    pop.hidden = false; cog.classList.add("on");
+    pop.style.top = r.bottom + 6 + "px";
+    pop.style.left = Math.max(8, Math.min(window.innerWidth - pop.offsetWidth - 8, r.right - pop.offsetWidth)) + "px";
+  });
+  pop.addEventListener("change", e => {
+    const k = e.target.dataset.k;
+    if (!k) return;
+    hid = hid.filter(x => x !== k);
+    if (!e.target.checked) hid.push(k);
+    apply();
+  });
+  document.addEventListener("mousedown", e => { if (!pop.hidden && !pop.contains(e.target) && !cog.contains(e.target)) close(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
 })();
 
 /* tooltip for any element with data-tip (branch badges) */
