@@ -505,7 +505,8 @@ const initials = n => { const p = (n || "?").trim().split(/\s+/); return (p.leng
 function avatarHTML(name, email, cls) {
   // initials always render; the forge photo (if the server finds one) is laid over them
   const img = email && state.repo ? `<img src="/api/avatar?repo=${encodeURIComponent(state.repo)}&email=${encodeURIComponent(email)}" alt="" loading="lazy" onerror="this.remove()">` : "";
-  return `<span class="avatar${cls ? " " + cls : ""}" style="background:${colorFor(name)}">${esc(initials(name))}${img}</span>`;
+  const tip = [name, email].filter(Boolean).join("\n");
+  return `<span class="avatar${cls ? " " + cls : ""}" style="background:${colorFor(name)}"${tip ? ` data-tip="${esc(tip)}"` : ""}>${esc(initials(name))}${img}</span>`;
 }
 const colorFor = n => LANES[[...(n || "")].reduce((a, c) => a + c.charCodeAt(0), 0) % LANES.length];
 
@@ -780,7 +781,7 @@ function leafRow(b, label, pad) {
   document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
 })();
 
-/* tooltip for any element with data-tip (branch badges) */
+/* tooltip for any element with data-tip (branch badges, author avatars) */
 (function () {
   const tip = document.createElement("div");
   tip.id = "tip";
