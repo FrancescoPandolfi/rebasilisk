@@ -181,8 +181,14 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 .gv { flex:1; display:flex; flex-direction:column; min-height:0; }
 
 /* ---------- sidebar ---------- */
-.filter { padding:8px 10px; border-bottom:1px solid var(--line); }
-.filter input { width:100%; background:var(--canvas); border:1px solid var(--line); border-radius:var(--r-ctl); padding:5px 9px; outline:none; }
+.filter { display:flex; align-items:center; gap:6px; padding:8px 10px; border-bottom:1px solid var(--line); }
+.side-tg { flex:none; display:grid; place-items:center; width:28px; height:28px; padding:0; background:transparent; border:1px solid transparent; border-radius:var(--r-ctl); color:var(--muted); cursor:pointer; }
+.side-tg:hover { background:var(--raised); color:var(--text); }
+.side-tg svg { width:16px; height:16px; }
+.side-tg[hidden] { display:none; }
+.layout.side-off { grid-template-columns:minmax(320px,1fr) var(--gap) var(--wr,440px); }
+.layout.side-off .sidebar, .layout.side-off #rsL { display:none; }
+.filter input { flex:1; min-width:0; background:var(--canvas); border:1px solid var(--line); border-radius:var(--r-ctl); padding:5px 9px; outline:none; }
 .filter input:focus { border-color:var(--accent-line); }
 .side-scroll { overflow:auto; flex:1; min-height:0; padding:4px 0 12px; }
 /* accordion: each sidebar section is a bordered card; open ones share the height, each body scrolls alone */
@@ -373,6 +379,7 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
   <nav class="tabs" id="tabs"></nav>
 
   <header class="toolbar">
+    <button class="side-tg side-open" id="sideOpen" title="Show sidebar" aria-label="Show sidebar" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg></button>
     <button class="tbox pick" id="branchBtn" aria-haspopup="listbox" aria-expanded="false" title="Switch branch">
       <span class="lab">branch</span>
       <span class="vrow"><span class="val" id="curBranch">no repo</span><svg class="vcaret" viewBox="0 0 24 24"><path d="M7 14l5-5 5 5"/></svg></span>
@@ -397,7 +404,7 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 
   <main class="layout">
     <aside class="sidebar">
-      <div class="filter"><input id="filter" placeholder="Filter branches"></div>
+      <div class="filter"><input id="filter" placeholder="Filter branches"><button class="side-tg" id="sideClose" title="Hide sidebar" aria-label="Hide sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg></button></div>
       <div class="acc-wrap" id="side"></div>
     </aside>
 
@@ -731,6 +738,21 @@ function leafRow(b, label, pad) {
   });
   document.addEventListener("mousedown", hide);
   document.addEventListener("scroll", hide, true);
+})();
+
+/* hide / show the branches sidebar */
+(function () {
+  const layout = document.querySelector(".layout"), openB = document.getElementById("sideOpen");
+  const set = off => {
+    layout.classList.toggle("side-off", off);
+    openB.hidden = !off;
+    try { localStorage.setItem("sideOff", off ? "1" : ""); } catch (e) {}
+  };
+  document.getElementById("sideClose").addEventListener("click", () => set(true));
+  openB.addEventListener("click", () => set(false));
+  let off = false;
+  try { off = !!localStorage.getItem("sideOff"); } catch (e) {}
+  set(off);
 })();
 
 /* resize the left and right columns from the gutter handles */
