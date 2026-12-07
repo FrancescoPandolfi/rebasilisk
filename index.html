@@ -595,7 +595,7 @@ const plainErr = m => String(m).split("\n").filter(l => !/^hint:/.test(l)).join(
 const initials = n => { const p = (n || "?").trim().split(/\s+/); return (p.length > 1 ? p[0][0] + p[1][0] : p[0].slice(0, 2)).toUpperCase(); };
 function avatarHTML(name, email, cls) {
   // initials always render; the forge photo (if the server finds one) is laid over them
-  const img = email && state.repo ? `<img src="/api/avatar?repo=${encodeURIComponent(state.repo)}&email=${encodeURIComponent(email)}&name=${encodeURIComponent(name || "")}" alt="" loading="lazy" onerror="this.remove()">` : "";
+  const img = email && state.repo ? `<img src="/api/avatar?repo=${encodeURIComponent(state.repo)}&email=${encodeURIComponent(email)}&name=${encodeURIComponent(name || "")}&v=3" alt="" loading="lazy" onerror="this.remove()">` : "";
   const tip = [name, email].filter(Boolean).join("\n");
   return `<span class="avatar${cls ? " " + cls : ""}" style="background:${colorFor(name)}"${tip ? ` data-tip="${esc(tip)}"` : ""}>${esc(initials(name))}${img}</span>`;
 }
