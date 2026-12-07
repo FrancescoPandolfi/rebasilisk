@@ -200,7 +200,6 @@ button, input, select { font:inherit; color:inherit; }
 .tbtn .ic { display:grid; place-items:center; width:17px; height:17px; color:var(--accent-fg); }
 .tbtn .ic svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
 .spacer { flex:1; }
-.compare { display:flex; align-items:center; gap:6px; background:var(--panel2); border:1px solid var(--line); border-radius:var(--r-ctl); padding:3px 6px; margin-right:6px; }
 select { background:var(--canvas); border:1px solid var(--line); border-radius:var(--r-ctl); padding:3px 6px; max-width:150px; }
 .btn { background:var(--panel2); border:1px solid var(--line); border-radius:var(--r-ctl); padding:3px 10px; cursor:pointer; font-size:12px; }
 .btn:hover { background:var(--raised); border-color:var(--line-strong); }
@@ -478,13 +477,6 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
     <button class="tbtn" id="pushBtn"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 21V8M6 14l6-6 6 6M5 3h14"/></svg></span>Push</button>
     <button class="tbtn" id="newBranchBtn"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="9" r="2.2"/><path d="M6 7.2v9.6M18 11.2c0 4-6 3-12 5.6"/></svg></span>Branch</button>
     <div class="spacer"></div>
-    <div class="compare" title="Shows what B adds relative to the common base with A">
-      <span class="muted small">Compare</span>
-      <select id="cmpA"></select>
-      <span class="muted">→</span>
-      <select id="cmpB"></select>
-      <button class="btn" id="cmpBtn">Diff</button>
-    </div>
     <button class="tbtn" id="refresh"><span class="ic"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></span>Refresh</button>
   </header>
 
@@ -732,7 +724,6 @@ async function refreshAll(poll) {
     state.branches = branches; state.extras = extras; state.status = status;
     if (!same) {
       renderSidebar();
-      populateCompare(branches);
       if (state.sel && state.sel.kind === "wip") renderWipDetails();
     }
     await loadLog(state.logRef, same);
@@ -1020,16 +1011,6 @@ function toggle(key) {
     try { localStorage.setItem("accOpen", JSON.stringify(ACC_KEYS.filter(k => !state.collapsed.has("sec:" + k)))); } catch (e) {}
   }
   renderSidebar();
-}
-
-function populateCompare(list) {
-  const names = list.map(b => b.name);
-  const prevA = $("#cmpA").value, prevB = $("#cmpB").value;
-  const opts = names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
-  $("#cmpA").innerHTML = opts;
-  $("#cmpB").innerHTML = opts;
-  if (names.includes(prevA)) $("#cmpA").value = prevA;
-  if (names.includes(prevB)) $("#cmpB").value = prevB;
 }
 
 /* ---------- commit graph ---------- */
@@ -1926,16 +1907,6 @@ $("#newBranchBtn").onclick = async () => {
     toast("Created " + name);
     await refreshAll();
   } catch (e) { toast(e.message); }
-};
-
-$("#cmpBtn").onclick = () => {
-  const a = $("#cmpA").value, b = $("#cmpB").value;
-  if (!a || !b) return toast("Select two branches");
-  state.sel = null; markActive();
-  setWipMode(false);
-  $("#dhead").innerHTML = `<div class="d-subj">${esc(a)} → ${esc(b)}</div><div class="muted small">Changes in ${esc(b)} relative to the common base with ${esc(a)}.</div>`;
-  $("#dfiles").innerHTML = "";
-  showDiff({compare: a + "..." + b}, a + " → " + b);
 };
 
 /* workspace switcher: a workspace is a named set of repositories shown as tabs */
