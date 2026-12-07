@@ -199,7 +199,7 @@ def get_extras():
 #   GitHub  : noreply emails map straight to the avatar; other emails via the commit API
 #   GitLab  : /api/v4/avatar?email=... on the repo's own host (sign-in: Integrations in the app, git's own credential, or REBASILISK_GITLAB_TOKEN plus REBASILISK_GITLAB_HOST)
 # When the forge has no photo, Gravatar is the fallback (a SHA-256 hash of the email is sent to gravatar.com;
-# set REBASILISK_ALLOW_GRAVATAR=0 to turn it off). No photo anywhere -> Gravatar's generated identicon (like GitKraken); with Gravatar off -> 404 -> the page keeps the initials.
+# set REBASILISK_ALLOW_GRAVATAR=0 to turn it off). No photo anywhere -> 404 -> the page keeps the colored initials.
 AVATARS = {}                       # (host, email) -> (expires_at, (bytes, content_type) | None)
 HOST_RE = re.compile(r"^[A-Za-z0-9.-]+(:\d{1,5})?$")      # host, with an optional port (http/https remotes only)
 
@@ -316,7 +316,7 @@ def gravatar_url(email):
     if os.environ.get("REBASILISK_ALLOW_GRAVATAR") == "0":
         return None
     digest = hashlib.sha256(email.strip().lower().encode("utf-8")).hexdigest()
-    return "https://gravatar.com/avatar/%s?s=64&d=identicon" % digest
+    return "https://gravatar.com/avatar/%s?s=64&d=404" % digest
 
 
 def avatar_for(repo, email, name=""):
