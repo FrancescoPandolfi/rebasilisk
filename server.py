@@ -19,7 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG_FILE = os.environ.get("REBASILISK_CONFIG") or os.path.join(HERE, "config.json")
 LOCK = threading.Lock()
 STATE = {"repo": None}                 # repo of the request being handled (set under LOCK)
-CONFIG = {"workspaces": [], "active": None, "recent": []}   # a workspace = a named set of repositories (tabs)
+CONFIG = {"workspaces": [], "active": None, "recent": [], "tokens": {}}   # a workspace = a named set of repositories (tabs)
 
 
 def new_id():
@@ -61,13 +61,17 @@ def load_config():
                              "repos": [r for r in (w.get("repos") or []) if r]} for w in wss if isinstance(w, dict)]
     CONFIG["active"] = data.get("active")
     CONFIG["recent"] = [r for r in (data.get("recent") or []) if r][:20]
+    CONFIG["tokens"] = {str(h).lower(): str(t) for h, t in (data.get("tokens") or {}).items() if h and t}
     ensure_workspace()
 
 
 def save_config():
     os.makedirs(os.path.dirname(os.path.abspath(CONFIG_FILE)), exist_ok=True)
-    with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-        json.dump({"workspaces": CONFIG["workspaces"], "active": CONFIG["active"], "recent": CONFIG["recent"]}, f, indent=1)
+    fd = os.open(CONFIG_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)   # holds access tokens: owner only
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump({"workspaces": CONFIG["workspaces"], "active": CONFIG["active"], "recent": CONFIG["recent"],
+                   "tokens": CONFIG["tokens"]}, f, indent=1)
+    os.chmod(CONFIG_FILE, 0o600)
 
 
 def run(*args):
@@ -219,6 +223,21 @@ def http_get(url, headers=None, limit=1000000):
         return r.read(limit + 1)[:limit], r.headers.get("Content-Type", "")
 
 
+def host_token(host):
+    # token saved in the app for this host, else the environment (GitLab only)
+    t = CONFIG["tokens"].get(host.lower())
+    if t:
+        return t
+    return os.environ.get("REBASILISK_GITLAB_TOKEN") or os.environ.get("GITLAB_TOKEN") if host != "github.com" else None
+
+
+def auth_headers(host):
+    t = host_token(host)
+    if not t:
+        return None
+    return {"Authorization": "Bearer " + t} if host == "github.com" else {"PRIVATE-TOKEN": t}
+
+
 def avatar_url(host, path, email, sha):
     local, _, domain = email.rpartition("@")
     if domain.lower() == "users.noreply.github.com":
@@ -229,12 +248,11 @@ def avatar_url(host, path, email, sha):
     if host == "github.com":
         if not sha:
             return None
-        data, _ = http_get("https://api.github.com/repos/%s/commits/%s" % (urllib.parse.quote(path), urllib.parse.quote(sha)))
+        data, _ = http_get("https://api.github.com/repos/%s/commits/%s" % (urllib.parse.quote(path), urllib.parse.quote(sha)),
+                           auth_headers(host))
         url = ((json.loads(data).get("author") or {}).get("avatar_url"))
         return url + ("&" if "?" in url else "?") + "s=64" if url else None
-    token = os.environ.get("REBASILISK_GITLAB_TOKEN") or os.environ.get("GITLAB_TOKEN")
-    data, _ = http_get("https://%s/api/v4/avatar?email=%s&size=64" % (host, urllib.parse.quote(email)),
-                       {"PRIVATE-TOKEN": token} if token else None)
+    data, _ = http_get("https://%s/api/v4/avatar?email=%s&size=64" % (host, urllib.parse.quote(email)), auth_headers(host))
     url = json.loads(data).get("avatar_url")
     if not url:
         return None
@@ -264,7 +282,8 @@ def avatar_for(repo, email):
         try:
             url = make()
             if url:
-                data, ctype = http_get(url)
+                uh = (urllib.parse.urlparse(url).hostname or "").lower()
+                data, ctype = http_get(url, auth_headers(uh) if uh == info[0] else None)
                 if ctype.startswith("image/") and data:
                     result = (data, ctype.split(";")[0])
                     break
@@ -479,7 +498,42 @@ def pick_folder():
         return open_repo(p.stdout.strip())
 
 
-GLOBAL_GET = {"/api/repos": lambda p: list_repos()}
+def integrations():
+    return {"hosts": sorted(CONFIG["tokens"])}
+
+
+def integration_set(body):
+    host = str(body.get("host") or "").strip().lower()
+    host = re.sub(r"^https?://", "", host).split("/")[0]
+    token = str(body.get("token") or "").strip()
+    if not host or not HOST_RE.match(host):
+        raise ValueError("Enter a host such as gitlab.example.com")
+    if not token:
+        raise ValueError("Paste an access token")
+    if host == "github.com":
+        url, hdr = "https://api.github.com/user", {"Authorization": "Bearer " + token}
+    else:
+        url, hdr = "https://%s/api/v4/user" % host, {"PRIVATE-TOKEN": token}
+    try:
+        data, _ = http_get(url, hdr)
+        who = json.loads(data)
+        name = who.get("username") or who.get("login") or "?"
+    except Exception as e:
+        raise ValueError("Token rejected by %s (%s)" % (host, e))
+    CONFIG["tokens"][host] = token
+    AVATARS.clear()
+    save_config()
+    return {"hosts": sorted(CONFIG["tokens"]), "user": name}
+
+
+def integration_remove(body):
+    CONFIG["tokens"].pop(str(body.get("host") or "").lower(), None)
+    AVATARS.clear()
+    save_config()
+    return integrations()
+
+
+GLOBAL_GET = {"/api/repos": lambda p: list_repos(), "/api/integrations": lambda p: integrations()}
 GLOBAL_POST = {
     "/api/open": lambda p: open_repo(p.get("path")),
     "/api/close": lambda p: close_repo(p.get("path")),
@@ -487,9 +541,12 @@ GLOBAL_POST = {
     "/api/workspace-switch": lambda p: ws_switch(p),
     "/api/workspace-rename": lambda p: ws_rename(p),
     "/api/workspace-delete": lambda p: ws_delete(p),
+    "/api/integration-set": lambda p: integration_set(p),
+    "/api/integration-remove": lambda p: integration_remove(p),
 }
 REPO_GET = {
     "/api/state": lambda p: get_state(),
+    "/api/remote-host": lambda p: {"host": (remote_info("") or ("",))[0]},
     "/api/branches": lambda p: get_branches(),
     "/api/status": lambda p: get_status(),
     "/api/extras": lambda p: get_extras(),

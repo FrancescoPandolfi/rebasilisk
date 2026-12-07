@@ -141,6 +141,16 @@ button, input, select { font:inherit; color:inherit; }
 .vcaret { flex:none; width:14px; height:14px; fill:none; stroke:var(--muted); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; transition:transform .12s; }
 .tbox.pick[aria-expanded="true"] .vcaret { transform:rotate(180deg); }
 /* branch picker popover */
+#ipop { position:fixed; z-index:70; width:320px; padding:12px; display:flex; flex-direction:column; gap:8px; background:var(--panel2); border:1px solid var(--line-strong); border-radius:10px; box-shadow:0 12px 32px var(--shadow); }
+#ipop h4 { margin:0; font-size:11px; font-weight:600; color:var(--muted); }
+#ipop p { margin:0; font-size:11.5px; color:var(--muted); line-height:1.45; }
+#ipop input { height:32px; padding:0 10px; border:1px solid var(--line-strong); border-radius:8px; background:var(--canvas); color:var(--text); outline:0; min-width:0; }
+#ipop input:focus { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); }
+#ipop .i-row { display:flex; align-items:center; gap:8px; height:26px; padding:0 8px; border-radius:6px; background:var(--canvas); }
+#ipop .i-row span { flex:1; overflow:hidden; text-overflow:ellipsis; }
+#ipop .i-msg { min-height:16px; font-size:11.5px; }
+#ipop .i-msg.err { color:var(--red); }
+#ipop .i-msg.ok { color:var(--green); }
 #bpop { position:fixed; z-index:70; width:300px; max-height:min(70vh, 520px); display:flex; flex-direction:column; background:var(--panel2); border:1px solid var(--line-strong); border-radius:10px; box-shadow:0 12px 32px var(--shadow); overflow:hidden; }
 .bp-s { display:flex; align-items:center; gap:8px; margin:8px; padding:0 10px; height:34px; flex:none; border:1px solid var(--line-strong); border-radius:8px; background:var(--canvas); color:var(--muted); }
 .bp-s:focus-within { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); }
@@ -425,6 +435,7 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
   <button class="rbtn" id="railOpen" title="Open a repository"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
   <button class="rbtn" id="railRefresh" title="Refresh"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
   <div class="rail-sp"></div>
+  <button class="rbtn" id="railInt" title="Integrations (author photos)" aria-haspopup="true"><svg viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3"/></svg></button>
   <button class="rbtn" id="railTheme" title="Toggle light / dark theme"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
 </nav>
 <div class="app">
@@ -491,7 +502,7 @@ try { document.documentElement.dataset.theme = localStorage.getItem("theme") ===
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LANES = ["#6aa9ff","#4cc38a","#e8a13a","#f0566a","#b794f6","#3cb5a8","#ff8a9b","#d2b4ff"];
-const GLOBAL = ["/api/repos", "/api/open", "/api/close", "/api/pick", "/api/workspace-create", "/api/workspace-switch", "/api/workspace-rename", "/api/workspace-delete"];
+const GLOBAL = ["/api/repos", "/api/open", "/api/close", "/api/pick", "/api/workspace-create", "/api/workspace-switch", "/api/workspace-rename", "/api/workspace-delete", "/api/integrations", "/api/integration-set", "/api/integration-remove"];
 const state = { repo: null, logRef: null, sel: null, status: null, extras: {stashes:[], tags:[]}, branches: [],
                 collapsed: new Set(), filter: "", title: "" };
 const ACC_KEYS = ["local", "remote", "stash", "tags"];
@@ -1589,6 +1600,50 @@ $("#refresh").onclick = () => refreshAll();
 $("#railRefresh").onclick = () => refreshAll();
 $("#railGraph").onclick = () => showGraphView();
 $("#railOpen").onclick = () => pickRepo();
+/* integrations popover: host + personal access token, saved by the server (never kept in the page) */
+(function () {
+  const pop = document.createElement("div");
+  pop.id = "ipop"; pop.hidden = true;
+  document.body.appendChild(pop);
+  const btn = $("#railInt");
+  const close = () => { pop.hidden = true; btn.classList.remove("on"); };
+  const msg = (t, cls) => { const m = pop.querySelector(".i-msg"); m.textContent = t || ""; m.className = "i-msg" + (cls ? " " + cls : ""); };
+  async function render(hosts, host) {
+    pop.innerHTML = `<h4>Author photos</h4>
+      <p>Paste a read-only access token (<code>read_api</code>) to load commit authors' photos from your GitLab or GitHub. The token is saved on this computer only.</p>
+      ${hosts.map(h => `<div class="i-row"><span>${esc(h)}</span><button class="btn" data-rm="${esc(h)}">Remove</button></div>`).join("")}
+      <input id="iHost" placeholder="gitlab.example.com" value="${esc(host || "")}" autocomplete="off" spellcheck="false">
+      <input id="iTok" type="password" placeholder="Access token" autocomplete="off">
+      <div class="i-msg"></div>
+      <button class="btn primary" id="iSave">Save and test</button>`;
+  }
+  async function open() {
+    let hosts = [], host = "";
+    try { hosts = (await api("/api/integrations")).hosts; } catch (e) {}
+    try { host = (await api("/api/remote-host")).host; } catch (e) {}
+    await render(hosts, hosts.includes(host) ? "" : host);
+    const r = btn.getBoundingClientRect();
+    pop.style.left = (r.right + 8) + "px";
+    pop.style.bottom = Math.max(8, innerHeight - r.bottom) + "px";
+    pop.hidden = false; btn.classList.add("on");
+    pop.querySelector("#iTok").focus();
+  }
+  btn.onclick = () => (pop.hidden ? open() : close());
+  document.addEventListener("mousedown", e => { if (!pop.hidden && !pop.contains(e.target) && !btn.contains(e.target)) close(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !pop.hidden) close(); });
+  pop.addEventListener("click", async e => {
+    const rm = e.target.closest("[data-rm]");
+    if (rm) { const r = await post("/api/integration-remove", {host: rm.dataset.rm}); await render(r.hosts, ""); return; }
+    if (e.target.id !== "iSave") return;
+    const host = pop.querySelector("#iHost").value, token = pop.querySelector("#iTok").value;
+    msg("Testing…");
+    try {
+      const r = await post("/api/integration-set", {host, token});
+      await render(r.hosts, "");
+      msg("Connected as " + r.user + ". Reload to see the photos.", "ok");
+    } catch (err) { msg(err.message, "err"); }
+  });
+})();
 $("#railTheme").onclick = () => {
   const light = document.documentElement.dataset.theme !== "light";
   document.documentElement.dataset.theme = light ? "light" : "dark";
