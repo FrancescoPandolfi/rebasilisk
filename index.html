@@ -147,6 +147,7 @@ button, input, select { font:inherit; color:inherit; }
 #ipop input { height:32px; padding:0 10px; border:1px solid var(--line-strong); border-radius:8px; background:var(--canvas); color:var(--text); outline:0; min-width:0; }
 #ipop input:focus { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); }
 #ipop .i-row { display:flex; align-items:center; gap:8px; height:26px; padding:0 8px; border-radius:6px; background:var(--canvas); }
+#ipop .i-row em { font-style:normal; font-size:10.5px; color:var(--muted); }
 #ipop .i-row span { flex:1; overflow:hidden; text-overflow:ellipsis; }
 #ipop .i-msg { min-height:16px; font-size:11.5px; }
 #ipop .i-msg.err { color:var(--red); }
@@ -435,7 +436,7 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
   <button class="rbtn" id="railOpen" title="Open a repository"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
   <button class="rbtn" id="railRefresh" title="Refresh"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
   <div class="rail-sp"></div>
-  <button class="rbtn" id="railInt" title="Integrations (author photos)" aria-haspopup="true"><svg viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3"/></svg></button>
+  <button class="rbtn" id="railInt" title="Integrations" aria-haspopup="true"><svg viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3"/></svg></button>
   <button class="rbtn" id="railTheme" title="Toggle light / dark theme"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
 </nav>
 <div class="app">
@@ -1608,39 +1609,41 @@ $("#railOpen").onclick = () => pickRepo();
   const btn = $("#railInt");
   const close = () => { pop.hidden = true; btn.classList.remove("on"); };
   const msg = (t, cls) => { const m = pop.querySelector(".i-msg"); m.textContent = t || ""; m.className = "i-msg" + (cls ? " " + cls : ""); };
-  async function render(hosts, host) {
-    pop.innerHTML = `<h4>Author photos</h4>
-      <p>Paste a read-only access token (<code>read_api</code>) to load commit authors' photos from your GitLab or GitHub. The token is saved on this computer only.</p>
-      ${hosts.map(h => `<div class="i-row"><span>${esc(h)}</span><button class="btn" data-rm="${esc(h)}">Remove</button></div>`).join("")}
-      <input id="iHost" placeholder="gitlab.example.com" value="${esc(host || "")}" autocomplete="off" spellcheck="false">
-      <input id="iTok" type="password" placeholder="Access token" autocomplete="off">
+  async function render(hosts, host, adding) {
+    pop.innerHTML = `<h4>Integrations</h4>
+      ${hosts.length ? hosts.map(h => `<div class="i-row"><span>${esc(h)}</span><em>${h === "github.com" ? "GitHub" : "GitLab"}</em><button class="btn" data-rm="${esc(h)}">Remove</button></div>`).join("") : `<p>No integration yet. Connect GitLab or GitHub to use your account in Rebasilisk (author photos for now).</p>`}
+      ${adding || !hosts.length ? `<input id="iHost" placeholder="gitlab.example.com or github.com" value="${esc(host || "")}" autocomplete="off" spellcheck="false">
+      <input id="iTok" type="password" placeholder="Personal access token (read_api)" autocomplete="off">
       <div class="i-msg"></div>
-      <button class="btn primary" id="iSave">Save and test</button>`;
+      <button class="btn primary" id="iSave">Save and test</button>
+      <p>Tokens are saved on this computer only.</p>` : `<div class="i-msg"></div><button class="btn" id="iAdd">+ Add integration</button>`}`;
   }
   async function open() {
     let hosts = [], host = "";
     try { hosts = (await api("/api/integrations")).hosts; } catch (e) {}
     try { host = (await api("/api/remote-host")).host; } catch (e) {}
-    await render(hosts, hosts.includes(host) ? "" : host);
+    pop.dataset.host = hosts.includes(host) ? "" : host;
+    await render(hosts, pop.dataset.host, false);
     const r = btn.getBoundingClientRect();
     pop.style.left = (r.right + 8) + "px";
     pop.style.bottom = Math.max(8, innerHeight - r.bottom) + "px";
     pop.hidden = false; btn.classList.add("on");
-    pop.querySelector("#iTok").focus();
+    const t = pop.querySelector("#iTok"); if (t) t.focus();
   }
   btn.onclick = () => (pop.hidden ? open() : close());
   document.addEventListener("mousedown", e => { if (!pop.hidden && !pop.contains(e.target) && !btn.contains(e.target)) close(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !pop.hidden) close(); });
   pop.addEventListener("click", async e => {
     const rm = e.target.closest("[data-rm]");
-    if (rm) { const r = await post("/api/integration-remove", {host: rm.dataset.rm}); await render(r.hosts, ""); return; }
+    if (rm) { const r = await post("/api/integration-remove", {host: rm.dataset.rm}); await render(r.hosts, "", false); return; }
+    if (e.target.id === "iAdd") { await render(await api("/api/integrations").then(r => r.hosts), pop.dataset.host, true); pop.querySelector("#iHost").focus(); return; }
     if (e.target.id !== "iSave") return;
     const host = pop.querySelector("#iHost").value, token = pop.querySelector("#iTok").value;
     msg("Testing…");
     try {
       const r = await post("/api/integration-set", {host, token});
-      await render(r.hosts, "");
-      msg("Connected as " + r.user + ". Reload to see the photos.", "ok");
+      await render(r.hosts, "", false);
+      msg("Connected as " + r.user + ".", "ok");
     } catch (err) { msg(err.message, "err"); }
   });
 })();
