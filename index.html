@@ -226,7 +226,7 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 .fold-ic { width:12px; flex:none; text-align:center; color:var(--muted); }
 
 /* ---------- graph ---------- */
-.grow { display:grid; grid-template-columns:var(--c-refs,190px) var(--c-graph,min(calc(var(--gw, 2) * 18px + 14px), 260px)) minmax(0,1fr) var(--c-date,96px) var(--c-author,130px) var(--c-sha,70px); align-items:center; height:30px; line-height:30px; white-space:nowrap; font-size:12.5px; padding-right:10px; min-width:0; }
+.grow { display:grid; grid-template-columns:var(--c-refs,190px) var(--c-graph,min(calc(var(--gw, 2) * 18px + 14px), 260px)) minmax(0,1fr) var(--c-date,164px) var(--c-author,130px) var(--c-sha,70px); align-items:center; height:30px; line-height:30px; white-space:nowrap; font-size:12.5px; padding-right:10px; min-width:0; }
 .grow { padding-right:30px; }
 .gh { position:relative; }
 .col-cog { position:absolute; right:4px; top:50%; width:22px; height:22px; margin-top:-11px; display:grid; place-items:center; padding:0; background:transparent; border:1px solid transparent; border-radius:var(--r-ctl); color:var(--muted); cursor:pointer; }
@@ -507,6 +507,13 @@ function avatarHTML(name, email, cls) {
   const img = email && state.repo ? `<img src="/api/avatar?repo=${encodeURIComponent(state.repo)}&email=${encodeURIComponent(email)}" alt="" loading="lazy" onerror="this.remove()">` : "";
   const tip = [name, email].filter(Boolean).join("\n");
   return `<span class="avatar${cls ? " " + cls : ""}" style="background:${colorFor(name)}"${tip ? ` data-tip="${esc(tip)}"` : ""}>${esc(initials(name))}${img}</span>`;
+}
+/* unix seconds (committer date) -> "12/05/2026 @ 6:38 PM" in the local time zone */
+function fmtDate(ts) {
+  if (!ts) return "";
+  const d = new Date(ts * 1000), p = n => String(n).padStart(2, "0");
+  const h = d.getHours() % 12 || 12;
+  return `${p(d.getMonth() + 1)}/${p(d.getDate())}/${d.getFullYear()} @ ${h}:${p(d.getMinutes())} ${d.getHours() < 12 ? "AM" : "PM"}`;
 }
 const colorFor = n => LANES[[...(n || "")].reduce((a, c) => a + c.charCodeAt(0), 0) % LANES.length];
 
@@ -1038,7 +1045,7 @@ function commitRowHTML(x, L) {
     <div class="refs">${refBadges(x, L.color)}</div>
     <div class="graph">${graphCellHTML(x, L)}</div>
     <div class="msg">${esc(x.subject)}</div>
-    <div class="date">${esc(x.date)}</div>
+    <div class="date">${esc(fmtDate(x.date))}</div>
     <div class="auth"><span class="aname">${esc(x.author)}</span></div>
     <div class="sha">${esc(x.short)}</div>
   </div>`;
@@ -1125,7 +1132,7 @@ function renderCommitDetails(c) {
     ${body ? `<div class="d-body">${esc(body)}</div>` : ""}
     <div class="d-person">
       ${avatarHTML(c.author, c.email, "lg")}
-      <div class="d-who"><div class="d-name">${esc(c.author)}</div><div class="muted small">authored ${esc(c.date)}</div></div>
+      <div class="d-who"><div class="d-name">${esc(c.author)}</div><div class="muted small">committed ${esc(fmtDate(c.date))}</div></div>
       <span class="hash">${esc(c.sha.slice(0, 10))}</span>
     </div>
     ${c.parents.length ? `<div class="muted small">Parent${c.parents.length > 1 ? "s" : ""} ${c.parents.map(p => `<span class="hash">${esc(p.slice(0, 7))}</span>`).join(" ")}</div>` : ""}`;

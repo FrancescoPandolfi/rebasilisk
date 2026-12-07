@@ -115,8 +115,8 @@ def get_branches():
 
 def get_graph(r=None, limit=400):
     # One row per commit in topological order, with parent hashes; the lane layout is computed in the page.
-    args = ["log", "--topo-order", "-n%d" % limit, "--date=short", "--decorate=short",
-            "--pretty=format:%H%x1f%P%x1f%h%x1f%an%x1f%ae%x1f%ad%x1f%D%x1f%s"]
+    args = ["log", "--topo-order", "-n%d" % limit, "--decorate=short",
+            "--pretty=format:%H%x1f%P%x1f%h%x1f%an%x1f%ae%x1f%ct%x1f%D%x1f%s"]
     args += [ref(r)] if r else ["--all"]
     rows = []
     for line in git(*args, check=False).splitlines():
@@ -125,7 +125,7 @@ def get_graph(r=None, limit=400):
             continue
         full, parents, short, author, email, date, deco, subject = parts
         rows.append({"full": full, "parents": parents.split(), "short": short,
-                     "author": author, "email": email, "date": date,
+                     "author": author, "email": email, "date": int(date or 0),
                      "refs": [d.strip() for d in deco.split(",") if d.strip()],
                      "subject": subject})
     return rows
@@ -165,8 +165,7 @@ def get_diff(q):
 
 def get_commit(sha):
     sha = ref(sha)
-    meta = git("show", "-s", "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%ad%x1f%B",
-               "--date=format:%Y-%m-%d %H:%M", sha)
+    meta = git("show", "-s", "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%ct%x1f%B", sha)
     full, parents, author, email, date, message = meta.split("\x1f", 5)
     names = git("show", "--format=", "--name-status", "-M", sha, check=False).splitlines()
     nums = git("show", "--format=", "--numstat", "-M", sha, check=False).splitlines()
@@ -177,7 +176,7 @@ def get_commit(sha):
         add = nu[0] if nu[0].isdigit() else "0"
         dele = nu[1] if nu[1].isdigit() else "0"
         files.append({"status": st[0][:1], "path": st[-1], "add": int(add), "del": int(dele)})
-    return {"sha": full, "parents": parents.split(), "author": author, "email": email, "date": date,
+    return {"sha": full, "parents": parents.split(), "author": author, "email": email, "date": int(date or 0),
             "message": message.strip("\n"), "files": files}
 
 
