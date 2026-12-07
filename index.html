@@ -1211,6 +1211,7 @@ function setFlistActive(el) {
 }
 
 async function selectCommit(sha, short, subject) {
+  state.kb = "graph";
   state.sel = {kind: "commit", sha, short, subject};
   state.title = short + "  " + subject;
   markActive();
@@ -1246,6 +1247,7 @@ function renderCommitDetails(c) {
 }
 
 function selectWip() {
+  state.kb = "graph";
   state.sel = {kind: "wip"};
   markActive();
   renderWipDetails();
@@ -1669,13 +1671,20 @@ $("#backBtn").onclick = () => showGraphView();
 $("#railGraph").onclick = () => showGraphView();
 $("#railOpen").onclick = () => pickRepo();
 
-/* Up / Down arrows walk the file list of the details pane (commit files, or Unstaged then Staged) and open each diff */
+/* Up / Down arrows: they move through the file list of the details pane after you click a file,
+   and through the commit table (Uncommitted changes row included) after you pick a commit */
+document.addEventListener("click", e => {
+  if (e.target.closest(".right .frow")) state.kb = "files";
+  else if (e.target.closest(".grow.commit, .grow.wip")) state.kb = "graph";
+}, true);
 document.addEventListener("keydown", e => {
   if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
   const tg = e.target;
   if (tg && (/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName) || tg.isContentEditable)) return;
   if (document.querySelector("#dlg, #cmenu:not([hidden]), #ipop:not([hidden]), #bpop:not([hidden])")) return;
-  const rows = [...document.querySelectorAll(".right .frow")];
+  const files = [...document.querySelectorAll(".right .frow")];
+  const commits = [...document.querySelectorAll(".grow.wip, .grow.commit")];
+  const rows = state.kb === "files" && files.length ? files : commits.length && (state.kb === "graph" || state.sel) ? commits : files;
   if (!rows.length) return;
   e.preventDefault();
   const at = rows.findIndex(r => r.classList.contains("active"));
@@ -1684,6 +1693,7 @@ document.addEventListener("keydown", e => {
   next.click();
   next.scrollIntoView({block: "nearest"});
 });
+
 
 /* branch context menu (right click) and actions on one or many selected branches */
 (function () {
