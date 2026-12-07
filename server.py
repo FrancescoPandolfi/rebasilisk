@@ -191,7 +191,31 @@ def get_extras():
         name, _, subject = line.partition("\x1f")
         stashes.append({"ref": name, "subject": subject})
     tags = [t for t in git("tag", "--sort=-creatordate", check=False).splitlines() if t]
-    return {"stashes": stashes, "tags": tags}
+    return {"stashes": stashes, "tags": tags, "worktrees": worktree_list()}
+
+
+def worktree_list():
+    # every worktree of this repo (the first one is the main checkout): path, branch, dirty flag, current = the one open here
+    out = git("worktree", "list", "--porcelain", check=False)
+    top = os.path.realpath(git("rev-parse", "--show-toplevel", check=False).strip() or STATE["repo"])
+    items = []
+    for block in out.split("\n\n"):
+        w = {}
+        for line in block.splitlines():
+            key, _, val = line.partition(" ")
+            w[key] = val
+        if "worktree" not in w:
+            continue
+        path = w["worktree"]
+        br = w.get("branch", "")
+        items.append({"path": path, "branch": br[11:] if br.startswith("refs/heads/") else "", "sha": w.get("HEAD", "")[:7],
+                      "main": not items, "bare": "bare" in w, "prunable": "prunable" in w, "locked": "locked" in w,
+                      "current": os.path.realpath(path) == top, "dirty": False})
+    for it in items:
+        if not it["bare"] and not it["prunable"] and os.path.isdir(it["path"]):
+            p = subprocess.run(["git", "-C", it["path"], "status", "--porcelain"], capture_output=True, text=True, errors="replace")
+            it["dirty"] = bool(p.stdout.strip())
+    return items
 
 
 # ---------- author avatars ----------
@@ -434,6 +458,43 @@ def new_branch(body):
     p = run("switch", "-c", name)
     if p.returncode != 0:
         raise RuntimeError((p.stderr or p.stdout).strip() or "Could not create branch")
+    return {"ok": True}
+
+
+def worktree_add(body):
+    # existing local branch, remote branch (tracked) or a new branch from `from`; the folder goes next to the repo
+    items = worktree_list()
+    main = items[0]["path"]
+    name = ref(body.get("name"))
+    remote = bool(body.get("remote"))
+    local = name.split("/", 1)[1] if remote else name
+    base = os.path.join(os.path.dirname(main), os.path.basename(main) + "-worktrees")
+    first = os.path.join(base, re.sub(r"[^A-Za-z0-9._-]+", "-", local).strip("-") or "branch")
+    dest, n = first, 2
+    while os.path.exists(dest):
+        dest, n = "%s-%d" % (first, n), n + 1
+    os.makedirs(base, exist_ok=True)
+    if body.get("new"):
+        p = run("worktree", "add", "-b", name, dest, ref(body.get("from") or "HEAD"))
+    elif remote and run("show-ref", "--verify", "--quiet", "refs/heads/" + local).returncode != 0:
+        p = run("worktree", "add", "--track", "-b", local, dest, name)
+    else:
+        p = run("worktree", "add", dest, local)
+    if p.returncode != 0:
+        fail(p, "Could not create the worktree")
+    return {"path": dest}
+
+
+def worktree_remove(body):
+    path = body.get("path")
+    wt = next((w for w in worktree_list() if w["path"] == path), None)
+    if not wt:
+        raise ValueError("Unknown worktree")
+    if wt["main"] or wt["current"]:
+        raise ValueError("The main checkout and the worktree open here cannot be removed")
+    p = run("worktree", "remove", *(["--force"] if body.get("force") else []), path)
+    if p.returncode != 0:
+        fail(p, "Could not remove the worktree")
     return {"ok": True}
 
 
@@ -750,6 +811,8 @@ REPO_POST = {
     "/api/branch-rename": lambda p: branch_rename(p),
     "/api/branch-push": lambda p: branch_push(p),
     "/api/branch-delete": lambda p: branch_delete(p),
+    "/api/worktree-add": lambda p: worktree_add(p),
+    "/api/worktree-remove": lambda p: worktree_remove(p),
     "/api/stage": lambda p: stage(p),
     "/api/unstage": lambda p: unstage(p),
     "/api/discard-all": lambda p: discard_all(p),

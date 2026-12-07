@@ -162,7 +162,11 @@ button, input, select { font:inherit; color:inherit; }
 #dlg .btn { height:30px; padding:0 14px; }
 #dlg .btn.danger { background:color-mix(in srgb, var(--red) 16%, var(--panel2)); border-color:color-mix(in srgb, var(--red) 50%, var(--line)); color:var(--red); font-weight:600; }
 #dlg .btn.danger:hover { background:color-mix(in srgb, var(--red) 26%, var(--panel2)); }
-#side .leaf { user-select:none; }
+#side .leaf, #side .wt { user-select:none; }
+.wt-tag { margin-left:auto; padding:0 6px; border-radius:999px; background:var(--raised); color:var(--muted); font-size:10px; line-height:16px; }
+.wt-dirty { flex:none; width:6px; height:6px; margin-left:6px; border-radius:50%; background:var(--amber); }
+.wt-tag + .wt-dirty { margin-left:0; }
+.wt .lname:last-child { flex:1; }
 #cmenu { position:fixed; z-index:80; min-width:230px; max-width:340px; padding:5px; background:var(--panel2); border:1px solid var(--line-strong); border-radius:10px; box-shadow:0 12px 32px var(--shadow); }
 #cmenu .cm-h { padding:5px 8px 6px; font-size:10.5px; font-weight:600; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #cmenu .cm-i { display:flex; align-items:center; gap:9px; height:28px; padding:0 8px; border-radius:6px; cursor:pointer; font-size:12.5px; color:var(--text2); white-space:nowrap; user-select:none; }
@@ -525,9 +529,9 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LANES = ["#6aa9ff","#4cc38a","#e8a13a","#f0566a","#b794f6","#3cb5a8","#ff8a9b","#d2b4ff"];
 const GLOBAL = ["/api/repos", "/api/open", "/api/close", "/api/pick", "/api/workspace-create", "/api/workspace-switch", "/api/workspace-rename", "/api/workspace-delete", "/api/integrations", "/api/integration-set", "/api/integration-remove"];
-const state = { repo: null, logRef: null, sel: null, status: null, extras: {stashes:[], tags:[]}, branches: [],
+const state = { repo: null, logRef: null, sel: null, status: null, extras: {stashes:[], tags:[], worktrees:[]}, branches: [],
                 collapsed: new Set(), filter: "", title: "", selB: new Set(), anchorB: null };
-const ACC_KEYS = ["local", "remote", "stash", "tags"];
+const ACC_KEYS = ["local", "remote", "stash", "tags", "worktrees"];
 state.accH = {};
 try {
   const open = JSON.parse(localStorage.getItem("accOpen") || '["local"]');
@@ -651,7 +655,7 @@ async function switchRepo(path) {
   state.logRef = s.logRef || null;
   state.sel = s.sel || null;
   state.title = s.title || "";
-  state.status = null; state.branches = []; state.extras = {stashes:[], tags:[]};
+  state.status = null; state.branches = []; state.extras = {stashes:[], tags:[], worktrees:[]};
   localStorage.setItem("activeRepo:" + activeWs, path);
   showGraphView();
   renderTabs();
@@ -746,7 +750,7 @@ function renderSidebar() {
   if (document.querySelector(".layout").classList.contains("side-compact")) {
     const cell = (k, label, n) => `<button class="sc-cell" data-sc="${k}" title="${label}: ${n}"><b>${n}</b><span>${label}</span></button>`;
     $("#side").innerHTML = cell("local", "Local", local.length) + cell("remote", "Remote", remote.length) +
-      cell("stash", "Stash", ex.stashes.length) + cell("tags", "Tags", ex.tags.length);
+      cell("stash", "Stash", ex.stashes.length) + cell("tags", "Tags", ex.tags.length) + cell("worktrees", "Trees", (ex.worktrees || []).length);
     return;
   }
   $("#side").innerHTML =
@@ -755,7 +759,9 @@ function renderSidebar() {
     section("stash", "Stashes", ex.stashes.length, ex.stashes.map(s =>
       `<div class="tnode" style="padding-left:24px" title="${esc(s.subject)}"><span class="fold-ic">≡</span><span class="lname">${esc(s.subject || s.ref)}</span></div>`).join("")) +
     section("tags", "Tags", ex.tags.length, ex.tags.map(t =>
-      `<div class="tnode" style="padding-left:24px"><span class="fold-ic">◆</span><span class="lname">${esc(t)}</span></div>`).join(""));
+      `<div class="tnode" style="padding-left:24px"><span class="fold-ic">◆</span><span class="lname">${esc(t)}</span></div>`).join("")) +
+    section("worktrees", "Worktrees", (ex.worktrees || []).length, (ex.worktrees || []).map(w =>
+      `<div class="tnode wt${w.current ? " current" : ""}" data-wt="${esc(w.path)}" style="padding-left:10px" title="${esc(w.path)}  (click to open, right click for more)"><span class="bdot">${BI.tree}</span><span class="lname">${esc(w.branch || (w.sha ? "detached " + w.sha : "(bare)"))}</span>${w.main ? '<span class="wt-tag">main</span>' : ""}${w.dirty ? '<span class="wt-dirty" title="Uncommitted changes"></span>' : ""}</div>`).join(""));
   document.querySelectorAll(".acc-b[data-body]").forEach(el => { if (keep[el.dataset.body]) el.scrollTop = keep[el.dataset.body]; });
 }
 
@@ -801,6 +807,7 @@ function renderTree(node, depth, remote) {
 }
 
 const BI = {
+  tree: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M6.5 10v4a3 3 0 0 0 3 3H14"/></svg>',
   folder: '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
   folderOpen: '<svg viewBox="0 0 24 24"><path d="M3 18V6a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v2M3 18l2.5-7.5A2 2 0 0 1 7.4 9H21a1 1 0 0 1 1 1.3L19.6 17a2 2 0 0 1-1.9 1.4H3z"/></svg>',
   home: '<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v10h12V10"/></svg>',
@@ -1507,6 +1514,9 @@ document.addEventListener("click", async e => {
 
   if (t.closest("[data-checkout]")) return;
 
+  const wt = t.closest(".wt[data-wt]");
+  if (wt) return wt.classList.contains("current") ? undefined : openPath(wt.dataset.wt);
+
   const sec = t.closest("[data-sec]");
   if (sec) return toggle("sec:" + sec.dataset.sec);
 
@@ -1695,6 +1705,7 @@ document.addEventListener("keydown", e => {
     push: '<path d="M12 19V5M6 11l6-6 6 6"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>',
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+    tree: '<rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M6.5 10v4a3 3 0 0 0 3 3H14"/>',
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>'
   };
   const menu = document.createElement("div");
@@ -1710,6 +1721,31 @@ document.addEventListener("keydown", e => {
       if (done) toast(done);
       await refreshAll();
     } catch (err) { toast(err.message); }
+  }
+
+  // the other worktree (not the one open here) that has this branch checked out, if any
+  const wtOf = b => b.remote ? null : (state.extras.worktrees || []).find(w => w.branch === b.name && !w.current) || null;
+  async function addWorktree(body) {
+    try {
+      toast("Creating the worktree...");
+      const r = await post("/api/worktree-add", body);
+      toast("Worktree created");
+      await openPath(r.path);
+    } catch (err) { toast(plainErr(err.message)); }
+  }
+
+  function wtActions(w) {
+    return [
+      {h: w.branch || w.path},
+      {ic: "tree", t: "Open", off: w.current, f: () => openPath(w.path)},
+      {ic: "copy", t: "Copy path", f: () => navigator.clipboard.writeText(w.path).then(() => toast("Copied the path"))},
+      {sep: 1},
+      {ic: "trash", t: "Remove worktree...", danger: 1, off: w.main || w.current, f: async () => {
+        if (!await dialog({title: "Remove worktree?", body: w.path + (w.dirty ? "\n\nIt has uncommitted changes, which are lost." : "") + "\n\nThe branch itself is kept.", ok: "Remove", danger: true})) return;
+        try { await post("/api/worktree-remove", {path: w.path, force: true}); toast("Worktree removed"); await refreshAll(); }
+        catch (err) { toast(plainErr(err.message)); }
+      }}
+    ];
   }
 
   function build(sel) {
@@ -1737,6 +1773,12 @@ document.addEventListener("keydown", e => {
     return [
       {h: b.name},
       {ic: "checkout", t: "Checkout", off: b.current, f: () => checkoutBranch(b.name, b.remote)},
+      wtOf(b) ? {ic: "tree", t: "Open its worktree", f: () => openPath(wtOf(b).path)}
+        : b.current ? null : {ic: "tree", t: "Open in a new worktree", f: () => addWorktree({name: b.name, remote: !!b.remote})},
+      {ic: "tree", t: "New worktree from here...", f: async () => {
+        const n = await dialog({title: "New worktree", body: "A new branch from " + b.name + ", in its own folder next to the repository.", input: 1, placeholder: "branch-name", ok: "Create"});
+        if (n) addWorktree({name: n, new: true, from: b.name});
+      }},
       {ic: "branch", t: "New branch from here...", f: async () => {
         const n = await dialog({title: "New branch", body: "Created from " + b.name + " and checked out.", input: 1, placeholder: "branch-name", ok: "Create"});
         if (n) op("/api/branch-create", {name: n, from: b.name}, "Switched to " + n);
@@ -1767,6 +1809,13 @@ document.addEventListener("keydown", e => {
   }
 
   document.addEventListener("contextmenu", e => {
+    const wtRow = e.target.closest("#side .wt[data-wt]");
+    if (wtRow) {
+      e.preventDefault();
+      const w = (state.extras.worktrees || []).find(x => x.path === wtRow.dataset.wt);
+      if (w) show(wtActions(w), e);
+      return;
+    }
     const leaf = e.target.closest("#side .leaf[data-name]");
     if (!leaf) { close(); return; }
     e.preventDefault();
@@ -1775,14 +1824,17 @@ document.addEventListener("keydown", e => {
     if (!state.selB.has(name)) { state.selB = new Set([name]); state.anchorB = name; state.focusBranch = name; renderSidebar(); }
     const sel = state.branches.filter(b => state.selB.has(b.name));
     if (!sel.length) return;
-    acts = build(sel).filter(Boolean);
+    show(build(sel), e);
+  });
+  function show(list, e) {
+    acts = list.filter(Boolean);
     menu.innerHTML = acts.map((a, i) => a.h ? `<div class="cm-h">${esc(a.h)}</div>` : a.sep ? `<div class="cm-sep"></div>` :
       `<div class="cm-i${a.danger ? " danger" : ""}${a.off ? " off" : ""}" data-i="${i}"><svg viewBox="0 0 24 24">${IC[a.ic] || ""}</svg><span>${esc(a.t)}</span></div>`).join("");
     menu.hidden = false;
     const w = menu.offsetWidth, hgt = menu.offsetHeight;
     menu.style.left = Math.max(6, Math.min(e.clientX, innerWidth - w - 6)) + "px";
     menu.style.top = Math.max(6, Math.min(e.clientY, innerHeight - hgt - 6)) + "px";
-  });
+  }
   menu.addEventListener("click", e => {
     const it = e.target.closest(".cm-i[data-i]");
     if (!it) return;
