@@ -364,6 +364,11 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 .right.wipmode #dhead, .right.wipmode #dres { display:none; }
 .right.wipmode .d-files { display:flex; flex-direction:column; overflow:hidden; }
 .w-top { flex:none; display:flex; align-items:center; justify-content:center; gap:8px; padding:10px 12px 6px; font-size:12.5px; color:var(--text2); min-width:0; }
+.w-top { position:relative; }
+.w-trash { position:absolute; left:10px; top:50%; width:24px; height:24px; margin-top:-10px; display:grid; place-items:center; padding:0; background:var(--delbg); color:var(--delfg); border:1px solid transparent; border-radius:var(--r-ctl); cursor:pointer; }
+.w-trash:hover { background:var(--delgutter); }
+.w-trash:disabled { opacity:.45; cursor:default; background:var(--delbg); }
+.w-trash svg { width:14px; height:14px; }
 .w-bar { flex:none; display:flex; justify-content:center; padding:2px 12px 8px; }
 .w-seg { display:inline-flex; border:1px solid var(--line-strong); border-radius:var(--r-ctl); overflow:hidden; }
 .w-seg button { display:flex; align-items:center; gap:6px; height:24px; padding:0 12px; background:transparent; border:0; color:var(--muted); font-weight:600; font-size:12px; font-family:inherit; cursor:pointer; }
@@ -1232,7 +1237,7 @@ function renderWipDetails() {
   const untr = st.untracked.map(p => ({code: "U", path: p}));
   $("#dhead").innerHTML = "";
   $("#dfiles").innerHTML = `
-    <div class="w-top"><span>${total} file change${total === 1 ? "" : "s"} on</span><span class="rbadge head" style="--bc:var(--blue)"><span class="rb-n">${esc($("#curBranch").textContent)}</span></span></div>
+    <div class="w-top"><button class="w-trash" id="discardAll" title="Discard all changes" aria-label="Discard all changes"${total ? "" : " disabled"}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button><span>${total} file change${total === 1 ? "" : "s"} on</span><span class="rbadge head" style="--bc:var(--blue)"><span class="rb-n">${esc($("#curBranch").textContent)}</span></span></div>
     <div class="w-bar"><div class="w-seg"><button data-view="path" class="${view === "path" ? "on" : ""}">☰ Path</button><button data-view="tree" class="${view === "tree" ? "on" : ""}">⎇ Tree</button></div></div>
     ${sec("", "unstaged", "Unstaged Files", nU, `<button class="w-all stage" data-mode="stage" data-all="stage:all">Stage All Changes</button>`,
       wlist(unstagedItems, "stage", view, "unstaged") + (untr.length ? wlist(untr, "stage", view, "") : ""))}
@@ -1433,6 +1438,15 @@ document.addEventListener("click", async e => {
       toast("Committed");
       await refreshAll();
     } catch (err) { toast(err.message); }
+    return;
+  }
+  const dall = t.closest("#discardAll");
+  if (dall && !dall.disabled) {
+    const st = state.status || {staged:[], unstaged:[], untracked:[]};
+    const n = new Set([...st.staged.map(f => f.path), ...st.unstaged.map(f => f.path), ...st.untracked]).size;
+    if (!confirm("Discard all changes in " + n + " file" + (n === 1 ? "" : "s") + "?\n\nStaged, unstaged and untracked files are deleted for good. This cannot be undone.")) return;
+    try { await post("/api/discard-all", {}); toast("Changes discarded"); await refreshAll(); }
+    catch (err) { toast(err.message); await refreshAll(); }
     return;
   }
   if (t.id === "cardPush") return runOp("/api/push", "Pushing…", "Push complete");

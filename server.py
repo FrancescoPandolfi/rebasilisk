@@ -332,6 +332,18 @@ def unstage(body):
     return {"ok": True}
 
 
+def discard_all(body):
+    # throws away every uncommitted change: staged, unstaged and untracked files (ignored files stay)
+    if run("rev-parse", "--verify", "-q", "HEAD").returncode == 0:
+        p = run("reset", "--hard", "-q", "HEAD")
+        if p.returncode != 0:
+            raise RuntimeError((p.stderr or p.stdout).strip() or "Could not discard changes")
+    p = run("clean", "-fdq")
+    if p.returncode != 0:
+        raise RuntimeError((p.stderr or p.stdout).strip() or "Could not remove untracked files")
+    return {"ok": True}
+
+
 def commit(body):
     msg = (body.get("message") or "").strip()
     amend = bool(body.get("amend"))
@@ -493,6 +505,7 @@ REPO_POST = {
     "/api/new-branch": lambda p: new_branch(p),
     "/api/stage": lambda p: stage(p),
     "/api/unstage": lambda p: unstage(p),
+    "/api/discard-all": lambda p: discard_all(p),
     "/api/commit-create": lambda p: commit(p),
 }
 
