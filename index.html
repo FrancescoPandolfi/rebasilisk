@@ -216,12 +216,13 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 .tnode:hover { background:var(--hover); }
 .tnode.active { background:var(--accent-soft); color:var(--accent-fg); }
 .tnode.folder { color:var(--text2); }
-.tnode.current { background:var(--panel2); }
-.tnode.current .lname { font-weight:600; }
+.tnode.current { background:var(--accent-soft); color:var(--accent-fg); box-shadow:inset 2px 0 0 var(--accent); }
+.tnode.current .lname { font-weight:700; }
 .tnode.remote .lname { color:var(--muted); }
 .lname { overflow:hidden; text-overflow:ellipsis; min-width:0; }
-.bdot { width:7px; height:7px; border-radius:50%; background:#4d4a46; flex:none; }
-.tnode.current .bdot { background:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+.bdot { width:14px; height:14px; flex:none; color:var(--muted); }
+.bdot svg { display:block; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.tnode.current .bdot { color:var(--accent-fg); }
 .check { margin-left:auto; color:var(--accent); font-size:12px; }
 .fold-ic { width:12px; flex:none; text-align:center; color:var(--muted); }
 
@@ -737,10 +738,15 @@ function renderTree(node, depth, remote) {
   return h;
 }
 
+const BI = {
+  home: '<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v10h12V10"/></svg>',
+  branch: '<svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 7v10M18 11c0 4-6 3-12 6"/></svg>',
+  remote: '<svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9a4.5 4.5 0 0 1 0 9z"/></svg>'
+};
 function leafRow(b, label, pad) {
   const cls = ["tnode", "leaf", b.current ? "current" : "", b.remote ? "remote" : "", state.focusBranch === b.name ? "active" : ""].join(" ");
   return `<div class="${cls}" data-name="${esc(b.name)}" data-remote="${b.remote ? 1 : 0}" style="padding-left:${pad}px"
-    title="${esc(b.sha)} · ${esc(b.subject)}  (double-click to check out)"><span class="bdot"></span><span class="lname">${esc(label)}</span>${b.current ? '<span class="check">✓</span>' : ""}</div>`;
+    title="${esc(b.sha)} · ${esc(b.subject)}  (double-click to check out)"><span class="bdot">${b.current ? BI.home : b.remote ? BI.remote : BI.branch}</span><span class="lname">${esc(label)}</span>${b.current ? '<span class="check">✓</span>' : ""}</div>`;
 }
 
 /* resize the table columns from the header handles */
