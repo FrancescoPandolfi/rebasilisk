@@ -546,7 +546,7 @@ function toast(msg) {
 const initials = n => { const p = (n || "?").trim().split(/\s+/); return (p.length > 1 ? p[0][0] + p[1][0] : p[0].slice(0, 2)).toUpperCase(); };
 function avatarHTML(name, email, cls) {
   // initials always render; the forge photo (if the server finds one) is laid over them
-  const img = email && state.repo ? `<img src="/api/avatar?repo=${encodeURIComponent(state.repo)}&email=${encodeURIComponent(email)}" alt="" loading="lazy" onerror="this.remove()">` : "";
+  const img = email && state.repo ? `<img src="/api/avatar?repo=${encodeURIComponent(state.repo)}&email=${encodeURIComponent(email)}&name=${encodeURIComponent(name || "")}" alt="" loading="lazy" onerror="this.remove()">` : "";
   const tip = [name, email].filter(Boolean).join("\n");
   return `<span class="avatar${cls ? " " + cls : ""}" style="background:${colorFor(name)}"${tip ? ` data-tip="${esc(tip)}"` : ""}>${esc(initials(name))}${img}</span>`;
 }
@@ -1609,21 +1609,23 @@ $("#railOpen").onclick = () => pickRepo();
   const btn = $("#railInt");
   const close = () => { pop.hidden = true; btn.classList.remove("on"); };
   const msg = (t, cls) => { const m = pop.querySelector(".i-msg"); m.textContent = t || ""; m.className = "i-msg" + (cls ? " " + cls : ""); };
-  async function render(hosts, host, adding) {
+  async function render(hosts, host, adding, auto) {
+    auto = auto || [];
     pop.innerHTML = `<h4>Integrations</h4>
-      ${hosts.length ? hosts.map(h => `<div class="i-row"><span>${esc(h)}</span><em>${h === "github.com" ? "GitHub" : "GitLab"}</em><button class="btn" data-rm="${esc(h)}">Remove</button></div>`).join("") : `<p>No integration yet. Connect GitLab or GitHub to use your account in Rebasilisk (author photos for now).</p>`}
-      ${adding || !hosts.length ? `<input id="iHost" placeholder="gitlab.example.com or github.com" value="${esc(host || "")}" autocomplete="off" spellcheck="false">
+      ${auto.map(h => `<div class="i-row"><span>${esc(h)}</span><em>${h === "github.com" ? "GitHub" : "GitLab"} · from git</em></div>`).join("")}
+      ${hosts.length || auto.length ? hosts.map(h => `<div class="i-row"><span>${esc(h)}</span><em>${h === "github.com" ? "GitHub" : "GitLab"}</em><button class="btn" data-rm="${esc(h)}">Remove</button></div>`).join("") : `<p>No integration yet. Connect GitLab or GitHub to use your account in Rebasilisk (author photos for now).</p>`}
+      ${adding || !(hosts.length || auto.length) ? `<input id="iHost" placeholder="gitlab.example.com or github.com" value="${esc(host || "")}" autocomplete="off" spellcheck="false">
       <input id="iTok" type="password" placeholder="Personal access token (read_api)" autocomplete="off">
       <div class="i-msg"></div>
       <button class="btn primary" id="iSave">Save and test</button>
       <p>Tokens are saved on this computer only.</p>` : `<div class="i-msg"></div><button class="btn" id="iAdd">+ Add integration</button>`}`;
   }
   async function open() {
-    let hosts = [], host = "";
-    try { hosts = (await api("/api/integrations")).hosts; } catch (e) {}
+    let hosts = [], host = "", auto = [];
+    try { const r = await api("/api/integrations"); hosts = r.hosts; auto = r.auto || []; } catch (e) {}
     try { host = (await api("/api/remote-host")).host; } catch (e) {}
-    pop.dataset.host = hosts.includes(host) ? "" : host;
-    await render(hosts, pop.dataset.host, false);
+    pop.dataset.host = hosts.includes(host) || auto.includes(host) ? "" : host;
+    await render(hosts, pop.dataset.host, false, auto);
     const r = btn.getBoundingClientRect();
     pop.style.left = (r.right + 8) + "px";
     pop.style.bottom = Math.max(8, innerHeight - r.bottom) + "px";
@@ -1635,14 +1637,14 @@ $("#railOpen").onclick = () => pickRepo();
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !pop.hidden) close(); });
   pop.addEventListener("click", async e => {
     const rm = e.target.closest("[data-rm]");
-    if (rm) { const r = await post("/api/integration-remove", {host: rm.dataset.rm}); await render(r.hosts, "", false); return; }
-    if (e.target.id === "iAdd") { await render(await api("/api/integrations").then(r => r.hosts), pop.dataset.host, true); pop.querySelector("#iHost").focus(); return; }
+    if (rm) { const r = await post("/api/integration-remove", {host: rm.dataset.rm}); await render(r.hosts, "", false, r.auto); return; }
+    if (e.target.id === "iAdd") { const r = await api("/api/integrations"); await render(r.hosts, pop.dataset.host, true, r.auto); pop.querySelector("#iHost").focus(); return; }
     if (e.target.id !== "iSave") return;
     const host = pop.querySelector("#iHost").value, token = pop.querySelector("#iTok").value;
     msg("Testing…");
     try {
       const r = await post("/api/integration-set", {host, token});
-      await render(r.hosts, "", false);
+      await render(r.hosts, "", false, r.auto);
       msg("Connected as " + r.user + ".", "ok");
     } catch (err) { msg(err.message, "err"); }
   });

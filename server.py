@@ -223,12 +223,36 @@ def http_get(url, headers=None, limit=1000000):
         return r.read(limit + 1)[:limit], r.headers.get("Content-Type", "")
 
 
+GIT_CRED = {}                      # host -> (expires_at, token | None): what `git credential fill` knows
+
+
+def git_cred_token(host):
+    # The credential git itself uses for https pushes (Keychain etc). Never prompts; None if absent.
+    now = time.time()
+    hit = GIT_CRED.get(host)
+    if hit and hit[0] > now:
+        return hit[1]
+    tok = None
+    try:
+        env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never")
+        out = subprocess.run(["git", "credential", "fill"], input="protocol=https\nhost=%s\n\n" % host, env=env,
+                             capture_output=True, text=True, timeout=5).stdout
+        tok = dict(l.split("=", 1) for l in out.splitlines() if "=" in l).get("password") or None
+    except Exception:
+        pass
+    GIT_CRED[host] = (now + 600, tok)
+    return tok
+
+
 def host_token(host):
-    # token saved in the app for this host, else the environment (GitLab only)
+    # token saved in the app for this host, else the environment (GitLab only), else git's own credential
     t = CONFIG["tokens"].get(host.lower())
     if t:
         return t
-    return os.environ.get("REBASILISK_GITLAB_TOKEN") or os.environ.get("GITLAB_TOKEN") if host != "github.com" else None
+    t = os.environ.get("REBASILISK_GITLAB_TOKEN") or os.environ.get("GITLAB_TOKEN") if host != "github.com" else None
+    if t:
+        return t
+    return git_cred_token(host.lower())
 
 
 def auth_headers(host):
@@ -238,7 +262,7 @@ def auth_headers(host):
     return {"Authorization": "Bearer " + t} if host == "github.com" else {"PRIVATE-TOKEN": t}
 
 
-def avatar_url(host, path, email, sha):
+def avatar_url(host, path, email, sha, name=""):
     local, _, domain = email.rpartition("@")
     if domain.lower() == "users.noreply.github.com":
         uid, plus, _user = local.partition("+")
@@ -252,13 +276,22 @@ def avatar_url(host, path, email, sha):
                            auth_headers(host))
         url = ((json.loads(data).get("author") or {}).get("avatar_url"))
         return url + ("&" if "?" in url else "?") + "s=64" if url else None
+    def own(url):
+        url = urllib.parse.urljoin("https://%s/" % host, url or "")
+        return url if (urllib.parse.urlparse(url).hostname or "") == host else None
+
     data, _ = http_get("https://%s/api/v4/avatar?email=%s&size=64" % (host, urllib.parse.quote(email)), auth_headers(host))
-    url = json.loads(data).get("avatar_url")
-    if not url:
-        return None
-    url = urllib.parse.urljoin("https://%s/" % host, url)
-    h = urllib.parse.urlparse(url).hostname or ""
-    return url if h == host else None
+    url = own(json.loads(data).get("avatar_url"))
+    if url or not auth_headers(host):
+        return url
+    # The email is not public on GitLab: find the user by name (needs a token), accept only a single exact match.
+    for term in [t for t in (name.strip(), local) if t]:
+        data, _ = http_get("https://%s/api/v4/users?search=%s&per_page=5" % (host, urllib.parse.quote(term)), auth_headers(host))
+        low = term.lower()
+        hits = [u for u in json.loads(data) if low in (str(u.get("name", "")).strip().lower(), str(u.get("username", "")).lower())]
+        if len(hits) == 1:
+            return own(hits[0].get("avatar_url"))
+    return None
 
 
 def gravatar_url(email):
@@ -268,7 +301,7 @@ def gravatar_url(email):
     return "https://gravatar.com/avatar/%s?s=64&d=404" % digest
 
 
-def avatar_for(repo, email):
+def avatar_for(repo, email, name=""):
     info = call_repo(repo, lambda p: remote_info(email), {})   # lock released before any network call
     if not info:
         return None
@@ -278,7 +311,7 @@ def avatar_for(repo, email):
     if hit and hit[0] > now:
         return hit[1]
     result = None
-    for make in (lambda: avatar_url(info[0], info[1], email, info[2]), lambda: gravatar_url(email)):
+    for make in (lambda: avatar_url(info[0], info[1], email, info[2], name), lambda: gravatar_url(email)):
         try:
             url = make()
             if url:
@@ -498,8 +531,37 @@ def pick_folder():
         return open_repo(p.stdout.strip())
 
 
+def repo_hosts():
+    out = []
+    for r in all_repos():
+        try:
+            url = subprocess.run(["git", "-C", r, "remote", "get-url", "origin"], capture_output=True, text=True, timeout=5).stdout.strip()
+        except Exception:
+            continue
+        m = re.match(r"^https?://(?:[^@/]*@)?([^/:]+)", url)     # ssh remotes have no git credential to reuse
+        h = m.group(1).lower() if m else ""
+        if h and HOST_RE.match(h) and h not in out:
+            out.append(h)
+    return out
+
+
 def integrations():
-    return {"hosts": sorted(CONFIG["tokens"])}
+    # "auto": hosts of open repos whose git credential works against the forge API (no setup needed)
+    auto = []
+    for h in repo_hosts():
+        if h in CONFIG["tokens"]:
+            continue
+        tok = git_cred_token(h)
+        if not tok:
+            continue
+        url, hdr = (("https://api.github.com/user", {"Authorization": "Bearer " + tok}) if h == "github.com"
+                    else ("https://%s/api/v4/user" % h, {"PRIVATE-TOKEN": tok}))
+        try:
+            http_get(url, hdr)
+            auto.append(h)
+        except Exception:
+            pass
+    return {"hosts": sorted(CONFIG["tokens"]), "auto": auto}
 
 
 def integration_set(body):
@@ -523,7 +585,9 @@ def integration_set(body):
     CONFIG["tokens"][host] = token
     AVATARS.clear()
     save_config()
-    return {"hosts": sorted(CONFIG["tokens"]), "user": name}
+    out = integrations()
+    out["user"] = name
+    return out
 
 
 def integration_remove(body):
@@ -601,7 +665,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_bytes(f.read(), "text/html; charset=utf-8")
             if u.path == "/api/avatar":
                 email = q.get("email", "")
-                res = avatar_for(q.get("repo"), email) if "@" in email and len(email) < 200 else None
+                res = avatar_for(q.get("repo"), email, q.get("name", "")[:100]) if "@" in email and len(email) < 200 else None
                 if res:
                     return self.send_bytes(res[0], res[1], cache="private, max-age=86400")
                 return self.send_bytes(b"", "text/plain", 404, cache="private, max-age=600")
