@@ -216,7 +216,8 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 .tnode:hover { background:var(--hover); }
 .tnode.active { background:var(--accent-soft); color:var(--accent-fg); }
 .tnode.folder { color:var(--text2); }
-.tnode.current { background:var(--accent-soft); color:var(--accent-fg); }
+.tnode.current { color:var(--accent-fg); }
+.tnode.current.active { background:var(--accent-soft); }
 .tnode.current .lname { font-weight:700; }
 .tnode.remote .lname { color:var(--muted); }
 .lname { overflow:hidden; text-overflow:ellipsis; min-width:0; }
