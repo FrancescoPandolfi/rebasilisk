@@ -359,15 +359,43 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 /* ---------- stage checkbox ---------- */
 .stg { flex:none; width:14px; height:14px; margin:0; accent-color:var(--accent); cursor:pointer; }
 
-/* ---------- branch card (right column header in the working-tree view) ---------- */
-.bcard { display:flex; flex-direction:column; gap:8px; padding:12px; background:var(--panel2); border:1px solid var(--line); border-radius:10px; }
-.bcard-h { display:flex; align-items:center; gap:8px; min-width:0; }
-.bcard-ic { flex:none; width:22px; height:22px; display:grid; place-items:center; border-radius:var(--r-ctl); background:var(--accent-soft); color:var(--accent-fg); font-size:13px; }
-.bcard-t { font-weight:600; font-size:13.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.bcard-s { color:var(--muted); font-size:11.5px; }
-.cmsg { width:100%; resize:none; background:var(--canvas); border:1px solid var(--line); border-radius:var(--r-ctl); padding:6px 9px; outline:none; font:inherit; }
-.cmsg:focus { border-color:var(--accent-line); }
-.bcard-f { display:flex; gap:6px; align-items:center; }
+
+/* ---------- working-tree view (uncommitted changes), laid out like GitKraken ---------- */
+.right.wipmode #dhead, .right.wipmode #dres { display:none; }
+.right.wipmode .d-files { display:flex; flex-direction:column; overflow:hidden; }
+.w-top { flex:none; display:flex; align-items:center; justify-content:center; gap:8px; padding:10px 12px 6px; font-size:12.5px; color:var(--text2); min-width:0; }
+.w-chip { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:1px 8px; border-radius:5px; background:var(--accent-soft); border:1px solid var(--accent-line); color:var(--accent-fg); font-weight:600; font-size:12px; }
+.w-bar { flex:none; display:flex; justify-content:center; padding:2px 12px 8px; }
+.w-seg { display:inline-flex; border:1px solid var(--line-strong); border-radius:var(--r-ctl); overflow:hidden; }
+.w-seg button { display:flex; align-items:center; gap:6px; height:24px; padding:0 12px; background:transparent; border:0; color:var(--muted); font-weight:600; font-size:12px; font-family:inherit; cursor:pointer; }
+.w-seg button + button { border-left:1px solid var(--line-strong); }
+.w-seg button:hover { color:var(--text); }
+.w-seg button.on { background:var(--panel2); color:var(--text); }
+.w-sec { flex:1 1 0; min-height:0; display:flex; flex-direction:column; }
+.w-sec.none { flex:none; }
+.w-sec + .w-sec { border-top:1px solid var(--line); }
+.w-sh { flex:none; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 12px; font-size:12px; font-weight:600; color:var(--text2); }
+.w-sh [data-group] { cursor:pointer; }
+.w-sh [data-group]:hover { color:var(--text); }
+.w-all { height:22px; padding:0 8px; background:transparent; border:1px solid; border-radius:var(--r-ctl); font-weight:600; font-size:11.5px; font-family:inherit; cursor:pointer; }
+.w-all.stage { color:var(--green); border-color:var(--green); } .w-all.stage:hover { background:var(--addbg); }
+.w-all.unstage { color:var(--red); border-color:var(--red); } .w-all.unstage:hover { background:var(--delbg); }
+.w-list { flex:1; min-height:0; overflow:auto; padding:0 0 6px; }
+.w-list .fdir { margin-right:0; }
+.w-dir { display:flex; align-items:center; gap:6px; height:24px; margin:0 6px; color:var(--muted); font-size:11.5px; white-space:nowrap; }
+.w-form { flex:none; padding:8px 12px 12px; border-top:1px solid var(--line); background:var(--panel); display:flex; flex-direction:column; gap:8px; }
+.w-amend { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text2); cursor:pointer; user-select:none; }
+.w-amend input { margin:0; accent-color:var(--accent); }
+.w-box { display:flex; flex-direction:column; background:var(--canvas); border:1px solid var(--line); border-radius:var(--r-ctl); }
+.w-box:focus-within { border-color:var(--accent-line); }
+.w-sum { display:flex; align-items:center; gap:8px; padding-right:10px; }
+.w-sum input { flex:1; min-width:0; background:transparent; border:0; outline:none; padding:9px 10px; font:inherit; font-size:13.5px; color:var(--text); }
+.w-cnt { font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.w-cnt.over { color:var(--red); }
+.w-box textarea { background:transparent; border:0; outline:none; resize:none; padding:2px 10px 9px; font:inherit; color:var(--text); min-height:64px; }
+.w-go { display:flex; gap:6px; }
+.w-go .btn.primary { flex:1; height:34px; font-size:12.5px; }
+.w-go .btn:not(.primary) { height:34px; }
 .btn.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:600; }
 .btn.primary:hover { filter:brightness(1.08); }
 .btn:disabled { opacity:.45; cursor:default; filter:none; }
@@ -1097,6 +1125,7 @@ function markActive() {
 
 /* ---------- right column: header (fixed height) + file list ---------- */
 function resetDetails() {
+  setWipMode(false);
   $("#dhead").innerHTML = '<div class="empty-state">Select a commit, or the uncommitted changes row.</div>';
   $("#dfiles").innerHTML = "";
 }
@@ -1129,6 +1158,7 @@ async function selectCommit(sha, short, subject) {
 }
 
 function renderCommitDetails(c) {
+  setWipMode(false);
   const lines = c.message.split("\n");
   const subject = lines[0], body = lines.slice(1).join("\n").trim();
   $("#dhead").innerHTML = `
@@ -1156,25 +1186,84 @@ function selectWip() {
   renderWipDetails();
 }
 
+function setWipMode(on) { document.querySelector(".right").classList.toggle("wipmode", on); }
+
+function wrow(code, path, mode, view) {
+  const box = `<input type="checkbox" class="stg" data-mode="${mode}" data-path="${esc(path)}" ${mode === "unstage" ? "checked" : ""} title="${mode === "unstage" ? "Unstage" : "Stage"}">`;
+  const letter = (code || "M").charAt(0);
+  const parts = path.split("/"), base = parts.pop(), dir = parts.length ? parts.join("/") + "/" : "";
+  const pad = view === "tree" ? ` style="padding-left:${10 + 14 * (parts.length + 1)}px"` : "";
+  const label = view === "tree" ? `<span class="fname">${esc(base)}</span>` : `${dir ? `<span class="fdir">${esc(dir)}</span>` : ""}<span class="fname">${esc(base)}</span>`;
+  return `<div class="frow" data-path="${esc(path)}"${pad} title="${esc(path)}">${box}<span class="badge-st st-${esc(letter)}">${esc(letter)}</span><span class="fpath">${label}</span></div>`;
+}
+
+function wlist(items, mode, view, src) {
+  // items: [{code, path}]; tree view puts a folder line before the first file of each folder
+  const sorted = view === "tree" ? items.slice().sort((x, y) => x.path.localeCompare(y.path)) : items;
+  let out = "", seen = new Set();
+  for (const it of sorted) {
+    if (view === "tree") {
+      const parts = it.path.split("/"); parts.pop();
+      let acc = "";
+      parts.forEach((seg, i) => {
+        acc = acc ? acc + "/" + seg : seg;
+        if (!seen.has(acc)) { seen.add(acc); out += `<div class="w-dir" style="padding-left:${10 + 14 * i}px">▾ ${esc(seg)}</div>`; }
+      });
+    }
+    out += wrow(it.code, it.path, mode, view);
+  }
+  return `<div class="flist"${src ? ` data-src="work:${src}"` : ""}>${out}</div>`;
+}
+
 function renderWipDetails() {
+  setWipMode(true);
   const st = state.status || {staged:[], unstaged:[], untracked:[]};
-  const total = st.staged.length + st.unstaged.length + st.untracked.length;
-  const old = $("#cmsg"), keep = old ? {v: old.value, f: document.activeElement === old} : null;
-  const nS = st.staged.length;
-  $("#dhead").innerHTML = `<div class="bcard">
-    <div class="bcard-h"><span class="bcard-ic">⎇</span><span class="bcard-t">${esc($("#curBranch").textContent)}</span></div>
-    <div class="bcard-s">${total ? total + " file" + (total > 1 ? "s" : "") + " changed, " + nS + " staged" : "Working tree clean. Nothing to commit."}</div>
-    <textarea id="cmsg" class="cmsg" rows="2" placeholder="Commit message"></textarea>
-    <div class="bcard-f"><button class="btn primary" id="commitBtn" ${nS ? "" : "disabled"}>Commit ${nS ? nS + " staged" : ""}</button><button class="btn" id="cardPush">Push ↑</button></div>
-  </div>`;
-  if (keep) { const n = $("#cmsg"); n.value = keep.v; if (keep.f) n.focus(); }
-  const group = (key, label, items, mode, mk) => items.length ? `
-    <div class="files-h" ${key ? `data-group="${key}"` : ""}><span style="display:flex;align-items:center;gap:8px"><input type="checkbox" class="stg" data-mode="${mode}" data-all="${mode}:${key || "untracked"}" ${mode === "unstage" ? "checked" : ""}>${label}</span><span>${items.length}</span></div>
-    <div class="flist" ${key ? `data-src="work:${key}"` : ""}>${items.map(mk).join("")}</div>` : "";
-  $("#dfiles").innerHTML =
-    group("staged", "Staged", st.staged, "unstage", f => frow(f.code, f.path, null, null, "unstage")) +
-    group("unstaged", "Unstaged", st.unstaged, "stage", f => frow(f.code, f.path, null, null, "stage")) +
-    group("", "Untracked", st.untracked, "stage", p => frow("U", p, null, null, "stage"));
+  const view = localStorage.getItem("wipView") === "tree" ? "tree" : "path";
+  const nS = st.staged.length, nU = st.unstaged.length + st.untracked.length, total = nS + nU;
+  const keep = {
+    s: ($("#csum") || {}).value || "", d: ($("#cdesc") || {}).value || "", a: !!($("#camend") || {}).checked,
+    f: document.activeElement && document.activeElement.id,
+  };
+  const sec = (cls, key, label, n, btn, body) => `
+    <div class="w-sec${n ? "" : " none"}">
+      <div class="w-sh"><span ${key ? `data-group="${key}"` : ""}>${label} (${n})</span>${n ? btn : ""}</div>
+      ${n ? `<div class="w-list">${body}</div>` : ""}
+    </div>`;
+  const unstagedItems = st.unstaged;
+  const untr = st.untracked.map(p => ({code: "U", path: p}));
+  $("#dhead").innerHTML = "";
+  $("#dfiles").innerHTML = `
+    <div class="w-top"><span>${total} file change${total === 1 ? "" : "s"} on</span><span class="w-chip">${esc($("#curBranch").textContent)}</span></div>
+    <div class="w-bar"><div class="w-seg"><button data-view="path" class="${view === "path" ? "on" : ""}">☰ Path</button><button data-view="tree" class="${view === "tree" ? "on" : ""}">⎇ Tree</button></div></div>
+    ${sec("", "unstaged", "Unstaged Files", nU, `<button class="w-all stage" data-mode="stage" data-all="stage:all">Stage All Changes</button>`,
+      wlist(unstagedItems, "stage", view, "unstaged") + (untr.length ? wlist(untr, "stage", view, "") : ""))}
+    ${sec("", "staged", "Staged Files", nS, `<button class="w-all unstage" data-mode="unstage" data-all="unstage:staged">Unstage All Changes</button>`,
+      wlist(st.staged, "unstage", view, "staged"))}
+    <div class="w-form">
+      <label class="w-amend"><input type="checkbox" id="camend"> Amend previous commit</label>
+      <div class="w-box">
+        <div class="w-sum"><input id="csum" placeholder="Commit summary" autocomplete="off" spellcheck="false"><span class="w-cnt" id="ccnt">72</span></div>
+        <textarea id="cdesc" placeholder="Description" rows="3"></textarea>
+      </div>
+      <div class="w-go"><button class="btn primary" id="commitBtn"></button><button class="btn" id="cardPush" title="Push the current branch">Push ↑</button></div>
+    </div>`;
+  $("#csum").value = keep.s; $("#cdesc").value = keep.d; $("#camend").checked = keep.a;
+  if (keep.f === "csum" || keep.f === "cdesc") $("#" + keep.f).focus();
+  updateCommitForm();
+}
+
+function updateCommitForm() {
+  const st = state.status || {staged:[], unstaged:[], untracked:[]};
+  const nS = st.staged.length, sum = $("#csum").value, amend = $("#camend").checked;
+  const left = 72 - [...sum].length;
+  $("#ccnt").textContent = left; $("#ccnt").classList.toggle("over", left < 0);
+  const btn = $("#commitBtn");
+  const ready = amend || (nS > 0 && sum.trim() !== "");
+  btn.disabled = !ready;
+  btn.textContent = amend ? "Amend previous commit"
+    : !sum.trim() ? "Type a Message to Commit"
+    : !nS ? "Stage files to commit"
+    : `Commit changes to ${nS} file${nS > 1 ? "s" : ""}`;
 }
 
 /* resizer between the header and the file list */
@@ -1311,10 +1400,15 @@ async function showDiff(params, title) {
 }
 
 /* ---------- events ---------- */
+document.addEventListener("input", e => { if (e.target.id === "csum" || e.target.id === "cdesc") updateCommitForm(); });
+document.addEventListener("change", e => { if (e.target.id === "camend") updateCommitForm(); });
 document.addEventListener("click", async e => {
   const t = e.target;
 
-  const stg = t.closest(".stg");
+  const vb = t.closest("[data-view]");
+  if (vb) { try { localStorage.setItem("wipView", vb.dataset.view); } catch (e2) {} return renderWipDetails(); }
+
+  const stg = t.closest(".stg, .w-all");
   if (stg) {
     e.stopPropagation();
     const st = state.status || {staged:[], unstaged:[], untracked:[]};
@@ -1322,7 +1416,8 @@ document.addEventListener("click", async e => {
     if (stg.dataset.path) paths = [stg.dataset.path];
     else {
       const key = stg.dataset.all.split(":")[1];
-      paths = (key === "untracked" ? st.untracked : st[key].map(f => f.path));
+      paths = key === "all" ? st.unstaged.map(f => f.path).concat(st.untracked)
+        : key === "untracked" ? st.untracked : st[key].map(f => f.path);
     }
     try {
       await post(stg.dataset.mode === "unstage" ? "/api/unstage" : "/api/stage", {paths});
@@ -1333,8 +1428,9 @@ document.addEventListener("click", async e => {
 
   if (t.id === "commitBtn") {
     try {
-      await post("/api/commit-create", {message: $("#cmsg").value});
-      $("#cmsg").value = "";
+      const sum = $("#csum").value.trim(), desc = $("#cdesc").value.trim();
+      await post("/api/commit-create", {message: desc ? sum + "\n\n" + desc : sum, amend: $("#camend").checked});
+      $("#csum").value = ""; $("#cdesc").value = ""; $("#camend").checked = false;
       toast("Committed");
       await refreshAll();
     } catch (err) { toast(err.message); }
@@ -1530,6 +1626,7 @@ $("#cmpBtn").onclick = () => {
   const a = $("#cmpA").value, b = $("#cmpB").value;
   if (!a || !b) return toast("Select two branches");
   state.sel = null; markActive();
+  setWipMode(false);
   $("#dhead").innerHTML = `<div class="d-subj">${esc(a)} → ${esc(b)}</div><div class="muted small">Changes in ${esc(b)} relative to the common base with ${esc(a)}.</div>`;
   $("#dfiles").innerHTML = "";
   showDiff({compare: a + "..." + b}, a + " → " + b);

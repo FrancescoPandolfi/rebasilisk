@@ -334,9 +334,13 @@ def unstage(body):
 
 def commit(body):
     msg = (body.get("message") or "").strip()
-    if not msg:
+    amend = bool(body.get("amend"))
+    if not msg and not amend:
         raise ValueError("Write a commit message first")
-    p = run("commit", "-m", msg)
+    if amend:
+        p = run("commit", "--amend", "-m", msg) if msg else run("commit", "--amend", "--no-edit")
+    else:
+        p = run("commit", "-m", msg)
     if p.returncode != 0:
         raise RuntimeError((p.stderr or p.stdout).strip() or "Commit failed")
     return {"ok": True}
