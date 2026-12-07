@@ -1480,20 +1480,7 @@ document.addEventListener("click", async e => {
     // The first click redraws the sidebar, so the browser never sends "dblclick" for the new node:
     // detect the second click through the click count instead.
     const name = leaf.dataset.name;
-    if (e.shiftKey || e.metaKey || e.ctrlKey) {
-      // multi-select: shift = range from the anchor, cmd/ctrl = toggle one
-      if (e.shiftKey && state.anchorB) {
-        const names = [...document.querySelectorAll("#side .leaf[data-name]")].map(x => x.dataset.name);
-        const a = names.indexOf(state.anchorB), z = names.indexOf(name);
-        if (a >= 0 && z >= 0) state.selB = new Set(names.slice(Math.min(a, z), Math.max(a, z) + 1));
-      } else {
-        const s = new Set(state.selB.size ? state.selB : (state.focusBranch ? [state.focusBranch] : []));
-        s.has(name) ? s.delete(name) : s.add(name);
-        state.selB = s; state.anchorB = name;
-      }
-      state.focusBranch = null;
-      return renderSidebar();
-    }
+    if (e.shiftKey || e.metaKey || e.ctrlKey) return multiSelect(name, e.shiftKey);
     if (e.detail >= 2) return checkoutLeaf(leaf);
     state.selB = new Set([name]); state.anchorB = name;
     return focusBranch(leaf);
@@ -1525,6 +1512,21 @@ document.addEventListener("click", async e => {
     return showDiff(params, fr.dataset.path);
   }
 });
+
+// multi-select: shift = range from the anchor, otherwise toggle one branch
+function multiSelect(name, range) {
+  if (range && state.anchorB) {
+    const names = [...document.querySelectorAll("#side .leaf[data-name]")].map(x => x.dataset.name);
+    const a = names.indexOf(state.anchorB), z = names.indexOf(name);
+    if (a >= 0 && z >= 0) state.selB = new Set(names.slice(Math.min(a, z), Math.max(a, z) + 1));
+  } else {
+    const s = new Set(state.selB.size ? state.selB : (state.focusBranch ? [state.focusBranch] : []));
+    s.has(name) ? s.delete(name) : s.add(name);
+    state.selB = s; state.anchorB = name;
+  }
+  state.focusBranch = null;
+  renderSidebar();
+}
 
 // One click on a branch: the graph stays complete; scroll to the branch tip, select and flash it.
 async function focusBranch(leaf) {
@@ -1656,6 +1658,12 @@ $("#railOpen").onclick = () => pickRepo();
     } catch (err) { toast(err.message); }
   }
 
+  // the branches git refused to delete because they are not fully merged (error lines are "name: message")
+  const unmergedOf = (msg, items) => {
+    const bad = new Set(msg.split("\n").filter(l => /not fully merged/.test(l)).map(l => l.split(": ")[0]));
+    return items.filter(i => !i.remote && bad.has(i.name));
+  };
+
   function build(sel) {
     const cur = state.branches.find(b => b.current);
     const curName = cur ? cur.name : "HEAD";
@@ -1672,8 +1680,9 @@ $("#railOpen").onclick = () => pickRepo();
           const items = dels.map(b => ({name: b.name, remote: !!b.remote}));
           try { await post("/api/branch-delete", {items}); toast("Deleted " + items.length + " branches"); }
           catch (err) {
-            if (!confirm(err.message + "\n\nForce delete the local branches that are not fully merged?")) { await refreshAll(); return; }
-            try { await post("/api/branch-delete", {items: items.filter(i => !i.remote), force: true}); toast("Deleted"); } catch (e2) { toast(e2.message); }
+            const unmerged = unmergedOf(err.message, items);
+            if (!unmerged.length || !confirm(err.message + "\n\nForce delete the branches that are not fully merged?\n" + unmerged.map(i => i.name).join("\n"))) { toast(err.message); await refreshAll(); return; }
+            try { await post("/api/branch-delete", {items: unmerged, force: true}); toast("Deleted"); } catch (e2) { toast(e2.message); }
           }
           state.selB = new Set(); await refreshAll();
         }}
@@ -1709,7 +1718,7 @@ $("#railOpen").onclick = () => pickRepo();
         const item = {name: b.name, remote: !!b.remote};
         try { await post("/api/branch-delete", {items: [item]}); toast("Deleted " + label); }
         catch (err) {
-          if (b.remote || !confirm(err.message + "\n\nForce delete " + b.name + "?")) { toast(err.message); return; }
+          if (b.remote || !unmergedOf(err.message, [item]).length || !confirm(err.message + "\n\nForce delete " + b.name + "?")) { toast(err.message); return; }
           try { await post("/api/branch-delete", {items: [item], force: true}); toast("Deleted " + label); } catch (e2) { toast(e2.message); }
         }
         state.selB = new Set(); state.focusBranch = null; await refreshAll();
@@ -1722,6 +1731,7 @@ $("#railOpen").onclick = () => pickRepo();
     if (!leaf) { close(); return; }
     e.preventDefault();
     const name = leaf.dataset.name;
+    if (e.ctrlKey && e.button === 0) { close(); return multiSelect(name, e.shiftKey); }   // ctrl-click on macOS = toggle, not a menu
     if (!state.selB.has(name)) { state.selB = new Set([name]); state.anchorB = name; state.focusBranch = name; renderSidebar(); }
     const sel = state.branches.filter(b => state.selB.has(b.name));
     if (!sel.length) return;
@@ -1782,7 +1792,11 @@ $("#railOpen").onclick = () => pickRepo();
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !pop.hidden) close(); });
   pop.addEventListener("click", async e => {
     const rm = e.target.closest("[data-rm]");
-    if (rm) { const r = await post("/api/integration-remove", {host: rm.dataset.rm}); await render(r.hosts, "", false, r.auto); return; }
+    if (rm) {
+      try { const r = await post("/api/integration-remove", {host: rm.dataset.rm}); await render(r.hosts, "", false, r.auto); }
+      catch (err) { msg(err.message, "err"); }
+      return;
+    }
     if (e.target.id === "iAdd") { const r = await api("/api/integrations"); await render(r.hosts, pop.dataset.host, true, r.auto); pop.querySelector("#iHost").focus(); return; }
     if (e.target.id !== "iSave") return;
     const host = pop.querySelector("#iHost").value, token = pop.querySelector("#iTok").value;

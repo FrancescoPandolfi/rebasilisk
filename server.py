@@ -61,7 +61,8 @@ def load_config():
                              "repos": [r for r in (w.get("repos") or []) if r]} for w in wss if isinstance(w, dict)]
     CONFIG["active"] = data.get("active")
     CONFIG["recent"] = [r for r in (data.get("recent") or []) if r][:20]
-    CONFIG["tokens"] = {str(h).lower(): str(t) for h, t in (data.get("tokens") or {}).items() if h and t}
+    toks = data.get("tokens")
+    CONFIG["tokens"] = {str(h).lower(): str(t) for h, t in toks.items() if h and t} if isinstance(toks, dict) else {}
     ensure_workspace()
 
 
@@ -196,11 +197,27 @@ def get_extras():
 # ---------- author avatars ----------
 # Photos come from the forge the repo lives on, never from third parties:
 #   GitHub  : noreply emails map straight to the avatar; other emails via the commit API
-#   GitLab  : /api/v4/avatar?email=... on the repo's own host (set REBASILISK_GITLAB_TOKEN if it needs sign-in)
+#   GitLab  : /api/v4/avatar?email=... on the repo's own host (sign-in: Integrations in the app, git's own credential, or REBASILISK_GITLAB_TOKEN plus REBASILISK_GITLAB_HOST)
 # When the forge has no photo, Gravatar is the fallback (a SHA-256 hash of the email is sent to gravatar.com;
 # set REBASILISK_ALLOW_GRAVATAR=0 to turn it off). No photo anywhere -> Gravatar's generated identicon (like GitKraken); with Gravatar off -> 404 -> the page keeps the initials.
 AVATARS = {}                       # (host, email) -> (expires_at, (bytes, content_type) | None)
-HOST_RE = re.compile(r"^[A-Za-z0-9.-]+$")
+HOST_RE = re.compile(r"^[A-Za-z0-9.-]+(:\d{1,5})?$")      # host, with an optional port (http/https remotes only)
+
+
+def split_remote(url):
+    # (host, path) of a remote URL; the port is kept for http(s) only (an ssh port says nothing about the web API)
+    m = re.match(r"^([a-z+]+)://(?:[^@/]*@)?([^/:]+)(?::(\d+))?/(.*)$", url)
+    if m:
+        host = m.group(2).lower() + (":" + m.group(3) if m.group(3) and m.group(1) in ("http", "https") else "")
+        path = m.group(4)
+    else:
+        m = re.match(r"^(?:[^@/]+@)?([^:/]+):(.*)$", url)
+        if not m:
+            return None, None
+        host, path = m.group(1).lower(), m.group(2)
+    if not HOST_RE.match(host):
+        return None, None
+    return host, re.sub(r"\.git$", "", path.strip("/"))
 
 
 def remote_info(email):
@@ -209,12 +226,11 @@ def remote_info(email):
     if not url:
         names = git("remote", check=False).split()
         url = git("remote", "get-url", names[0], check=False).strip() if names else ""
-    m = re.match(r"^[a-z+]+://(?:[^@/]*@)?([^/:]+)(?::\d+)?/(.*)$", url) or re.match(r"^(?:[^@/]+@)?([^:/]+):(.*)$", url)
-    if not m or not HOST_RE.match(m.group(1)):
+    host, path = split_remote(url)
+    if not host:
         return None
-    path = re.sub(r"\.git$", "", m.group(2).strip("/"))
     sha = git("log", "-n1", "--all", "--fixed-strings", "--author=" + email, "--format=%H", check=False).strip()
-    return m.group(1).lower(), path, sha
+    return host, path, sha
 
 
 def http_get(url, headers=None, limit=1000000):
@@ -249,8 +265,10 @@ def host_token(host):
     t = CONFIG["tokens"].get(host.lower())
     if t:
         return t
-    t = os.environ.get("REBASILISK_GITLAB_TOKEN") or os.environ.get("GITLAB_TOKEN") if host != "github.com" else None
-    if t:
+    # the environment token goes only to the hosts named in REBASILISK_GITLAB_HOST (comma separated), never to an arbitrary remote
+    env_hosts = [x.strip().lower() for x in os.environ.get("REBASILISK_GITLAB_HOST", "").split(",") if x.strip()]
+    t = os.environ.get("REBASILISK_GITLAB_TOKEN") or os.environ.get("GITLAB_TOKEN")
+    if t and host.lower() in env_hosts and host != "github.com":
         return t
     return git_cred_token(host.lower())
 
@@ -278,7 +296,7 @@ def avatar_url(host, path, email, sha, name=""):
         return url + ("&" if "?" in url else "?") + "s=64" if url else None
     def own(url):
         url = urllib.parse.urljoin("https://%s/" % host, url or "")
-        return url if (urllib.parse.urlparse(url).hostname or "") == host else None
+        return url if urllib.parse.urlparse(url).netloc.lower() == host else None
 
     data, _ = http_get("https://%s/api/v4/avatar?email=%s&size=64" % (host, urllib.parse.quote(email)), auth_headers(host))
     url = own(json.loads(data).get("avatar_url"))
@@ -311,18 +329,19 @@ def avatar_for(repo, email, name=""):
     if hit and hit[0] > now:
         return hit[1]
     result = None
+    failed = False                  # a forge error must not pin the identicon for a day
     for make in (lambda: avatar_url(info[0], info[1], email, info[2], name), lambda: gravatar_url(email)):
         try:
             url = make()
             if url:
-                uh = (urllib.parse.urlparse(url).hostname or "").lower()
+                uh = urllib.parse.urlparse(url).netloc.lower()
                 data, ctype = http_get(url, auth_headers(uh) if uh == info[0] else None)
                 if ctype.startswith("image/") and data:
                     result = (data, ctype.split(";")[0])
                     break
         except Exception:
-            pass
-    AVATARS[key] = (now + (86400 if result else 600), result)
+            failed = True
+    AVATARS[key] = (now + (86400 if result and not failed else 600), result)
     return result
 
 
@@ -431,19 +450,39 @@ def branch_create(body):
     return {"ok": True}
 
 
+def in_progress():
+    # name of a merge/rebase/cherry-pick/revert the user left unfinished, or ""
+    for what, marker in (("merge", "MERGE_HEAD"), ("rebase", "rebase-merge"), ("rebase", "rebase-apply"),
+                         ("cherry-pick", "CHERRY_PICK_HEAD"), ("revert", "REVERT_HEAD")):
+        path = git("rev-parse", "--git-path", marker, check=False).strip()
+        if path and os.path.exists(path if os.path.isabs(path) else os.path.join(STATE["repo"], path)):
+            return what
+    return ""
+
+
 def branch_merge(body):
+    busy = in_progress()
+    if busy:
+        raise RuntimeError("A %s is already in progress: finish or abort it first" % busy)
     p = run("merge", "--no-edit", ref(body.get("name")))
     if p.returncode != 0:
-        run("merge", "--abort")
-        fail(p, "Merge failed (aborted, nothing changed)")
+        if in_progress():           # only undo what this call started
+            run("merge", "--abort")
+            fail(p, "Merge failed (aborted, nothing changed)")
+        fail(p, "Merge failed")
     return {"ok": True}
 
 
 def branch_rebase(body):
+    busy = in_progress()
+    if busy:
+        raise RuntimeError("A %s is already in progress: finish or abort it first" % busy)
     p = run("rebase", ref(body.get("name")))
     if p.returncode != 0:
-        run("rebase", "--abort")
-        fail(p, "Rebase failed (aborted, nothing changed)")
+        if in_progress():
+            run("rebase", "--abort")
+            fail(p, "Rebase failed (aborted, nothing changed)")
+        fail(p, "Rebase failed")
     return {"ok": True}
 
 
@@ -460,7 +499,10 @@ def branch_push(body):
     if name == cur:
         return push()
     up = run("rev-parse", "--abbrev-ref", "--symbolic-full-name", name + "@{u}")
-    p = run("push", "origin", name) if up.returncode == 0 else run("push", "-u", "origin", name)
+    remote = git("config", "--get", "branch.%s.remote" % name, check=False).strip() or "origin"
+    if remote == ".":
+        remote = "origin"
+    p = run("push", remote, name) if up.returncode == 0 else run("push", "-u", remote, name)
     if p.returncode != 0:
         fail(p, "Push failed")
     return {"ok": True}
@@ -605,14 +647,15 @@ def pick_folder():
 
 def repo_hosts():
     out = []
-    for r in all_repos():
+    with LOCK:
+        repos = all_repos()          # only the config read is locked; git and network work below is not
+    for r in repos:
         try:
             url = subprocess.run(["git", "-C", r, "remote", "get-url", "origin"], capture_output=True, text=True, timeout=5).stdout.strip()
         except Exception:
             continue
-        m = re.match(r"^https?://(?:[^@/]*@)?([^/:]+)", url)     # ssh remotes have no git credential to reuse
-        h = m.group(1).lower() if m else ""
-        if h and HOST_RE.match(h) and h not in out:
+        h = split_remote(url)[0] if re.match(r"^https?://", url) else None     # ssh remotes have no git credential to reuse
+        if h and h not in out:
             out.append(h)
     return out
 
@@ -654,22 +697,25 @@ def integration_set(body):
         name = who.get("username") or who.get("login") or "?"
     except Exception as e:
         raise ValueError("Token rejected by %s (%s)" % (host, e))
-    CONFIG["tokens"][host] = token
+    with LOCK:
+        CONFIG["tokens"][host] = token
+        save_config()
     AVATARS.clear()
-    save_config()
     out = integrations()
     out["user"] = name
     return out
 
 
 def integration_remove(body):
-    CONFIG["tokens"].pop(str(body.get("host") or "").lower(), None)
+    with LOCK:
+        CONFIG["tokens"].pop(str(body.get("host") or "").lower(), None)
+        save_config()
     AVATARS.clear()
-    save_config()
     return integrations()
 
 
-GLOBAL_GET = {"/api/repos": lambda p: list_repos(), "/api/integrations": lambda p: integrations()}
+GLOBAL_GET = {"/api/repos": lambda p: list_repos()}
+UNLOCKED_GET = {"/api/integrations": lambda p: integrations()}      # these do network calls: they lock only what they touch
 GLOBAL_POST = {
     "/api/open": lambda p: open_repo(p.get("path")),
     "/api/close": lambda p: close_repo(p.get("path")),
@@ -677,6 +723,8 @@ GLOBAL_POST = {
     "/api/workspace-switch": lambda p: ws_switch(p),
     "/api/workspace-rename": lambda p: ws_rename(p),
     "/api/workspace-delete": lambda p: ws_delete(p),
+}
+UNLOCKED_POST = {
     "/api/integration-set": lambda p: integration_set(p),
     "/api/integration-remove": lambda p: integration_remove(p),
 }
@@ -747,6 +795,8 @@ class Handler(BaseHTTPRequestHandler):
                 if res:
                     return self.send_bytes(res[0], res[1], cache="private, max-age=86400")
                 return self.send_bytes(b"", "text/plain", 404, cache="private, max-age=600")
+            if u.path in UNLOCKED_GET:
+                return self.send_json(UNLOCKED_GET[u.path](q))
             if u.path in GLOBAL_GET:
                 with LOCK:
                     return self.send_json(GLOBAL_GET[u.path](q))
@@ -763,6 +813,8 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(n) or b"{}")
             if u.path == "/api/pick":
                 return self.send_json(pick_folder())
+            if u.path in UNLOCKED_POST:
+                return self.send_json(UNLOCKED_POST[u.path](body))
             if u.path in GLOBAL_POST:
                 with LOCK:
                     return self.send_json(GLOBAL_POST[u.path](body))
