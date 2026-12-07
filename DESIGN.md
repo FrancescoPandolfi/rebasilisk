@@ -16,7 +16,7 @@ Near-black warm-neutral canvas, three **floating rounded panels** separated by a
 4. **Controls use `--r-ctl` (6px)**, pills use `999px`. No sharp corners, nothing larger than 12px.
 5. **Borders are 1px `--line`**, hover borders `--line-strong`. No shadows on panels; shadows only for floating overlays (toast, menus).
 6. **Teal means selected/active/brand.** Selected row = `background:var(--accent-soft)` with text `--accent-fg`. Primary marker = `--accent`. Do not use teal for success; that is `--green`.
-7. **Status colors are tinted chips**: background at ~16% alpha, foreground at full color (`.badge-st`, `.st-M/A/D/R`). Modified = amber, added = green, deleted = red, renamed = blue.
+7. **Status colors are tinted chips**: background at ~16% alpha, foreground at full color (`.badge-st`, `.st-M/A/D/R`). Modified = amber, added = green, deleted = red, renamed = blue. File rows show an icon, not a letter: pencil = modified, plus = new or untracked, minus = deleted, arrow = renamed, copy = copied; a tooltip (`data-tip`) names the status.
 8. **Type**: UI `-apple-system / Inter` at 12.5px. Section headers and column headers are **sentence case, 10.5-11px, `--muted`**, no uppercase, no letter-spacing (the original had uppercase; GitButler does not). Code, hashes, graph: `ui-monospace` 12px.
 9. **Text hierarchy**: `--text` primary, `--muted` secondary, `--faint` tertiary (gutters, empty counts). Never pure white or pure black.
 10. **Empty states get the dotted canvas**: `.empty-state` uses `radial-gradient(circle, #ffffff12 1px, transparent 1.2px)` at 14px. This dot grid is GitButler's signature.
@@ -96,7 +96,7 @@ Near-black warm-neutral canvas, three **floating rounded panels** separated by a
 
 ## Not yet done
 
-- File-type icons on file rows (today a status letter badge).
+- File-type icons on file rows (the status icon badge stays beside them).
 - A "..." menu on the branch card (discard changes, rename branch...).
 - Drag and drop of files onto branches.
 

@@ -376,8 +376,9 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 .fstat { display:flex; gap:6px; font-size:11.5px; flex:none; }
 /* status badge = small tinted square, like GitButler's file-status icon */
 .badge-st { flex:none; width:18px; height:18px; border-radius:var(--r-ctl); display:grid; place-items:center; font-size:10px; font-weight:700; background:rgba(142,138,133,.18); color:var(--muted); }
+.badge-st svg { width:12px; height:12px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .st-M { background:rgba(232,161,58,.16); color:var(--amber); }
-.st-A, .st-C { background:rgba(76,195,138,.16); color:var(--green); }
+.st-A, .st-C, .st-U { background:rgba(76,195,138,.16); color:var(--green); }
 .st-D { background:rgba(240,86,106,.16); color:var(--red); }
 .st-R { background:rgba(106,169,255,.16); color:var(--blue); }
 
@@ -1182,12 +1183,24 @@ function resetDetails() {
   $("#dfiles").innerHTML = "";
 }
 
+// status of a file as an icon: pencil = modified, plus = new, minus = deleted, arrow = renamed, copy = copied
+const ST = {
+  M: ["Modified", '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>'],
+  A: ["New file", '<path d="M12 5v14M5 12h14"/>'],
+  U: ["New file", '<path d="M12 5v14M5 12h14"/>'],
+  D: ["Deleted", '<path d="M5 12h14"/>'],
+  R: ["Renamed", '<path d="M5 12h14M13 6l6 6-6 6"/>'],
+  C: ["Copied", '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>']
+};
+const stLabel = l => (ST[l] || [l])[0];
+const stIcon = l => ST[l] ? `<svg viewBox="0 0 24 24">${ST[l][1]}</svg>` : esc(l);
+
 function frow(code, path, add, del, mode) {
   const box = mode ? `<input type="checkbox" class="stg" data-mode="${mode}" data-path="${esc(path)}" ${mode === "unstage" ? "checked" : ""} title="${mode === "unstage" ? "Unstage" : "Stage"}">` : "";
   const letter = (code || "M").charAt(0);
   const parts = path.split("/"), base = parts.pop(), dir = parts.join("/");
   const stat = add == null ? "" : `<span class="ad">+${add}</span><span class="de">−${del}</span>`;
-  return `<div class="frow" data-path="${esc(path)}">${box}<span class="badge-st st-${esc(letter)}">${esc(letter)}</span>
+  return `<div class="frow" data-path="${esc(path)}">${box}<span class="badge-st st-${esc(letter)}" data-tip="${esc(stLabel(letter))}">${stIcon(letter)}</span>
     <span class="fpath"><span class="fname">${esc(base)}</span>${dir ? ` <span class="fdir">${esc(dir)}</span>` : ""}</span>
     <span class="fstat">${stat}</span></div>`;
 }
@@ -1244,7 +1257,7 @@ function wrow(code, path, mode) {
   const box = `<input type="checkbox" class="stg" data-mode="${mode}" data-path="${esc(path)}" ${mode === "unstage" ? "checked" : ""} title="${mode === "unstage" ? "Unstage" : "Stage"}">`;
   const letter = (code || "M").charAt(0);
   const parts = path.split("/"), base = parts.pop(), dir = parts.length ? parts.join("/") + "/" : "";
-  return `<div class="frow" data-path="${esc(path)}" title="${esc(path)}">${box}<span class="badge-st st-${esc(letter)}">${esc(letter)}</span><span class="fpath">${dir ? `<span class="fdir">${esc(dir)}</span>` : ""}<span class="fname">${esc(base)}</span></span></div>`;
+  return `<div class="frow" data-path="${esc(path)}" title="${esc(path)}">${box}<span class="badge-st st-${esc(letter)}" data-tip="${esc(stLabel(letter))}">${stIcon(letter)}</span><span class="fpath">${dir ? `<span class="fdir">${esc(dir)}</span>` : ""}<span class="fname">${esc(base)}</span></span></div>`;
 }
 
 function wlist(items, mode, src) {
