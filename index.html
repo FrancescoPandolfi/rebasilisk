@@ -369,12 +369,6 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 .w-trash:hover { background:var(--delgutter); }
 .w-trash:disabled { opacity:.45; cursor:default; background:var(--delbg); }
 .w-trash svg { width:14px; height:14px; }
-.w-bar { flex:none; display:flex; justify-content:center; padding:2px 12px 8px; }
-.w-seg { display:inline-flex; border:1px solid var(--line-strong); border-radius:var(--r-ctl); overflow:hidden; }
-.w-seg button { display:flex; align-items:center; gap:6px; height:24px; padding:0 12px; background:transparent; border:0; color:var(--muted); font-weight:600; font-size:12px; font-family:inherit; cursor:pointer; }
-.w-seg button + button { border-left:1px solid var(--line-strong); }
-.w-seg button:hover { color:var(--text); }
-.w-seg button.on { background:var(--panel2); color:var(--text); }
 .w-sec { flex:1 1 0; min-height:0; display:flex; flex-direction:column; }
 .w-sec.none { flex:none; }
 .w-sec + .w-sec { border-top:1px solid var(--line); }
@@ -386,7 +380,6 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 .w-all.unstage { background:var(--delbg); color:var(--delfg); border-color:transparent; } .w-all.unstage:hover { background:var(--delgutter); }
 .w-list { flex:1; min-height:0; overflow:auto; padding:0 0 6px; }
 .w-list .fdir { margin-right:0; }
-.w-dir { display:flex; align-items:center; gap:6px; height:24px; margin:0 6px; color:var(--muted); font-size:11.5px; white-space:nowrap; }
 .w-form { flex:none; padding:8px 12px 12px; border-top:1px solid var(--line); background:var(--panel); display:flex; flex-direction:column; gap:8px; }
 .w-amend { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text2); cursor:pointer; user-select:none; }
 .w-amend input { margin:0; accent-color:var(--accent); }
@@ -1192,37 +1185,21 @@ function selectWip() {
 
 function setWipMode(on) { document.querySelector(".right").classList.toggle("wipmode", on); }
 
-function wrow(code, path, mode, view) {
+function wrow(code, path, mode) {
   const box = `<input type="checkbox" class="stg" data-mode="${mode}" data-path="${esc(path)}" ${mode === "unstage" ? "checked" : ""} title="${mode === "unstage" ? "Unstage" : "Stage"}">`;
   const letter = (code || "M").charAt(0);
   const parts = path.split("/"), base = parts.pop(), dir = parts.length ? parts.join("/") + "/" : "";
-  const pad = view === "tree" ? ` style="padding-left:${10 + 14 * (parts.length + 1)}px"` : "";
-  const label = view === "tree" ? `<span class="fname">${esc(base)}</span>` : `${dir ? `<span class="fdir">${esc(dir)}</span>` : ""}<span class="fname">${esc(base)}</span>`;
-  return `<div class="frow" data-path="${esc(path)}"${pad} title="${esc(path)}">${box}<span class="badge-st st-${esc(letter)}">${esc(letter)}</span><span class="fpath">${label}</span></div>`;
+  return `<div class="frow" data-path="${esc(path)}" title="${esc(path)}">${box}<span class="badge-st st-${esc(letter)}">${esc(letter)}</span><span class="fpath">${dir ? `<span class="fdir">${esc(dir)}</span>` : ""}<span class="fname">${esc(base)}</span></span></div>`;
 }
 
-function wlist(items, mode, view, src) {
-  // items: [{code, path}]; tree view puts a folder line before the first file of each folder
-  const sorted = view === "tree" ? items.slice().sort((x, y) => x.path.localeCompare(y.path)) : items;
-  let out = "", seen = new Set();
-  for (const it of sorted) {
-    if (view === "tree") {
-      const parts = it.path.split("/"); parts.pop();
-      let acc = "";
-      parts.forEach((seg, i) => {
-        acc = acc ? acc + "/" + seg : seg;
-        if (!seen.has(acc)) { seen.add(acc); out += `<div class="w-dir" style="padding-left:${10 + 14 * i}px">▾ ${esc(seg)}</div>`; }
-      });
-    }
-    out += wrow(it.code, it.path, mode, view);
-  }
-  return `<div class="flist"${src ? ` data-src="work:${src}"` : ""}>${out}</div>`;
+function wlist(items, mode, src) {
+  // items: [{code, path}]
+  return `<div class="flist"${src ? ` data-src="work:${src}"` : ""}>${items.map(it => wrow(it.code, it.path, mode)).join("")}</div>`;
 }
 
 function renderWipDetails() {
   setWipMode(true);
   const st = state.status || {staged:[], unstaged:[], untracked:[]};
-  const view = localStorage.getItem("wipView") === "tree" ? "tree" : "path";
   const nS = st.staged.length, nU = st.unstaged.length + st.untracked.length, total = nS + nU;
   const keep = {
     s: ($("#csum") || {}).value || "", d: ($("#cdesc") || {}).value || "", a: !!($("#camend") || {}).checked,
@@ -1238,11 +1215,10 @@ function renderWipDetails() {
   $("#dhead").innerHTML = "";
   $("#dfiles").innerHTML = `
     <div class="w-top"><button class="w-trash" id="discardAll" title="Discard all changes" aria-label="Discard all changes"${total ? "" : " disabled"}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button><span>${total} file change${total === 1 ? "" : "s"} on</span><span class="rbadge head" style="--bc:var(--blue)"><span class="rb-n">${esc($("#curBranch").textContent)}</span></span></div>
-    <div class="w-bar"><div class="w-seg"><button data-view="path" class="${view === "path" ? "on" : ""}">☰ Path</button><button data-view="tree" class="${view === "tree" ? "on" : ""}">⎇ Tree</button></div></div>
     ${sec("", "unstaged", "Unstaged Files", nU, `<button class="w-all stage" data-mode="stage" data-all="stage:all">Stage All Changes</button>`,
-      wlist(unstagedItems, "stage", view, "unstaged") + (untr.length ? wlist(untr, "stage", view, "") : ""))}
+      wlist(unstagedItems, "stage", "unstaged") + (untr.length ? wlist(untr, "stage", "") : ""))}
     ${sec("", "staged", "Staged Files", nS, `<button class="w-all unstage" data-mode="unstage" data-all="unstage:staged">Unstage All Changes</button>`,
-      wlist(st.staged, "unstage", view, "staged"))}
+      wlist(st.staged, "unstage", "staged"))}
     <div class="w-form">
       <label class="w-amend"><input type="checkbox" id="camend"> Amend previous commit</label>
       <div class="w-box">
@@ -1408,9 +1384,6 @@ document.addEventListener("input", e => { if (e.target.id === "csum" || e.target
 document.addEventListener("change", e => { if (e.target.id === "camend") updateCommitForm(); });
 document.addEventListener("click", async e => {
   const t = e.target;
-
-  const vb = t.closest("[data-view]");
-  if (vb) { try { localStorage.setItem("wipView", vb.dataset.view); } catch (e2) {} return renderWipDetails(); }
 
   const stg = t.closest(".stg, .w-all");
   if (stg) {
