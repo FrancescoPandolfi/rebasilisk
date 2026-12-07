@@ -329,7 +329,7 @@ def avatar_for(repo, email, name=""):
     if hit and hit[0] > now:
         return hit[1]
     result = None
-    failed = False                  # a forge error must not pin the identicon for a day
+    failed = False                  # a forge error must not hide a real photo for a day
     for make in (lambda: avatar_url(info[0], info[1], email, info[2], name), lambda: gravatar_url(email)):
         try:
             url = make()
