@@ -152,6 +152,16 @@ button, input, select { font:inherit; color:inherit; }
 #ipop .i-msg { min-height:16px; font-size:11.5px; }
 #ipop .i-msg.err { color:var(--red); }
 #ipop .i-msg.ok { color:var(--green); }
+#dlg { position:fixed; inset:0; z-index:90; display:grid; place-items:center; padding:16px; background:color-mix(in srgb, var(--canvas) 55%, transparent); }
+#dlg .dl { width:min(420px, 100%); padding:16px; display:flex; flex-direction:column; gap:10px; background:var(--panel2); border:1px solid var(--line-strong); border-radius:12px; box-shadow:0 16px 48px var(--shadow); }
+#dlg h3 { margin:0; font-size:13px; font-weight:600; color:var(--text); }
+#dlg .dl-b { margin:0; max-height:40vh; overflow:auto; font-size:12.5px; line-height:1.5; color:var(--text2); white-space:pre-wrap; overflow-wrap:anywhere; }
+#dlg input { height:32px; padding:0 10px; border:1px solid var(--line-strong); border-radius:8px; background:var(--canvas); color:var(--text); outline:0; min-width:0; }
+#dlg input:focus { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); }
+#dlg .dl-f { display:flex; justify-content:flex-end; gap:8px; margin-top:4px; }
+#dlg .btn { height:30px; padding:0 14px; }
+#dlg .btn.danger { background:color-mix(in srgb, var(--red) 16%, var(--panel2)); border-color:color-mix(in srgb, var(--red) 50%, var(--line)); color:var(--red); font-weight:600; }
+#dlg .btn.danger:hover { background:color-mix(in srgb, var(--red) 26%, var(--panel2)); }
 #side .leaf { user-select:none; }
 #cmenu { position:fixed; z-index:80; min-width:230px; max-width:340px; padding:5px; background:var(--panel2); border:1px solid var(--line-strong); border-radius:10px; box-shadow:0 12px 32px var(--shadow); }
 #cmenu .cm-h { padding:5px 8px 6px; font-size:10.5px; font-weight:600; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -553,6 +563,34 @@ function toast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.style.display = "none", 3500);
 }
+
+// App modal replacing confirm() / prompt(): dialog({title, body, input, value, ok, danger}) -> true/false, or the text / null with `input`
+function dialog(o) {
+  return new Promise(resolve => {
+    const wrap = document.createElement("div");
+    wrap.id = "dlg";
+    wrap.innerHTML = `<div class="dl" role="dialog" aria-modal="true"><h3>${esc(o.title || "")}</h3>` +
+      (o.body ? `<p class="dl-b">${esc(o.body)}</p>` : "") +
+      (o.input ? `<input type="text" value="${esc(o.value || "")}" placeholder="${esc(o.placeholder || "")}" autocomplete="off" spellcheck="false">` : "") +
+      `<div class="dl-f"><button class="btn" data-no>Cancel</button><button class="btn ${o.danger ? "danger" : "primary"}" data-yes>${esc(o.ok || "OK")}</button></div></div>`;
+    document.body.appendChild(wrap);
+    const inp = wrap.querySelector("input");
+    const done = v => { document.removeEventListener("keydown", key, true); wrap.remove(); resolve(v); };
+    const yes = () => done(inp ? (inp.value.trim() || null) : true);
+    const no = () => done(o.input ? null : false);
+    const key = e => {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); no(); }
+      else if (e.key === "Enter" && !(e.target.tagName === "BUTTON")) { e.preventDefault(); e.stopPropagation(); yes(); }
+    };
+    document.addEventListener("keydown", key, true);
+    wrap.addEventListener("mousedown", e => { if (e.target === wrap) no(); });
+    wrap.querySelector("[data-no]").onclick = no;
+    wrap.querySelector("[data-yes]").onclick = yes;
+    if (inp) { inp.focus(); inp.select(); } else wrap.querySelector("[data-yes]").focus();
+  });
+}
+// git error text without its "hint:" lines, for dialogs
+const plainErr = m => String(m).split("\n").filter(l => !/^hint:/.test(l)).join("\n").trim();
 
 const initials = n => { const p = (n || "?").trim().split(/\s+/); return (p.length > 1 ? p[0][0] + p[1][0] : p[0].slice(0, 2)).toUpperCase(); };
 function avatarHTML(name, email, cls) {
@@ -1449,7 +1487,7 @@ document.addEventListener("click", async e => {
   if (dall && !dall.disabled) {
     const st = state.status || {staged:[], unstaged:[], untracked:[]};
     const n = new Set([...st.staged.map(f => f.path), ...st.unstaged.map(f => f.path), ...st.untracked]).size;
-    if (!confirm("Discard all changes in " + n + " file" + (n === 1 ? "" : "s") + "?\n\nStaged, unstaged and untracked files are deleted for good. This cannot be undone.")) return;
+    if (!await dialog({title: "Discard all changes?", body: n + " file" + (n === 1 ? "" : "s") + ": staged, unstaged and untracked files are deleted for good. This cannot be undone.", ok: "Discard all", danger: true})) return;
     try { await post("/api/discard-all", {}); toast("Changes discarded"); await refreshAll(); }
     catch (err) { toast(err.message); await refreshAll(); }
     return;
@@ -1676,12 +1714,12 @@ $("#railOpen").onclick = () => pickRepo();
         {ic: "trash", t: "Delete " + dels.length + " branch" + (dels.length === 1 ? "" : "es") + "...", danger: 1, off: !dels.length, f: async () => {
           const rem = dels.filter(b => b.remote).length;
           const list = dels.map(b => (b.remote ? "[remote] " : "") + b.name).join("\n");
-          if (!confirm("Delete these branches?\n\n" + list + (rem ? "\n\nRemote branches are deleted from the server and this cannot be undone." : ""))) return;
+          if (!await dialog({title: "Delete " + dels.length + " branches?", body: list + (rem ? "\n\nRemote branches are deleted from the server and this cannot be undone." : ""), ok: "Delete", danger: true})) return;
           const items = dels.map(b => ({name: b.name, remote: !!b.remote}));
           try { await post("/api/branch-delete", {items}); toast("Deleted " + items.length + " branches"); }
           catch (err) {
             const unmerged = unmergedOf(err.message, items);
-            if (!unmerged.length || !confirm(err.message + "\n\nForce delete the branches that are not fully merged?\n" + unmerged.map(i => i.name).join("\n"))) { toast(err.message); await refreshAll(); return; }
+            if (!unmerged.length || !await dialog({title: "Force delete?", body: "These branches are not fully merged:\n" + unmerged.map(i => i.name).join("\n") + "\n\nTheir commits may be lost.", ok: "Force delete", danger: true})) { toast(plainErr(err.message)); await refreshAll(); return; }
             try { await post("/api/branch-delete", {items: unmerged, force: true}); toast("Deleted"); } catch (e2) { toast(e2.message); }
           }
           state.selB = new Set(); await refreshAll();
@@ -1693,32 +1731,31 @@ $("#railOpen").onclick = () => pickRepo();
     return [
       {h: b.name},
       {ic: "checkout", t: "Checkout", off: b.current, f: () => checkoutBranch(b.name, b.remote)},
-      {ic: "branch", t: "New branch from here...", f: () => {
-        const n = prompt("New branch name (created from " + b.name + "):", "");
-        if (n && n.trim()) op("/api/branch-create", {name: n.trim(), from: b.name}, "Switched to " + n.trim());
+      {ic: "branch", t: "New branch from here...", f: async () => {
+        const n = await dialog({title: "New branch", body: "Created from " + b.name + " and checked out.", input: 1, placeholder: "branch-name", ok: "Create"});
+        if (n) op("/api/branch-create", {name: n, from: b.name}, "Switched to " + n);
       }},
       {sep: 1},
-      {ic: "merge", t: "Merge into " + curName, off: b.current, f: () => {
-        if (confirm("Merge " + b.name + " into " + curName + "?")) op("/api/branch-merge", {name: b.name}, "Merged " + b.name);
+      {ic: "merge", t: "Merge into " + curName, off: b.current, f: async () => {
+        if (await dialog({title: "Merge " + b.name + "?", body: "Into " + curName + ". If there are conflicts the merge is cancelled and nothing changes.", ok: "Merge"})) op("/api/branch-merge", {name: b.name}, "Merged " + b.name);
       }},
-      {ic: "rebase", t: "Rebase " + curName + " onto this", off: b.current, f: () => {
-        if (confirm("Rebase " + curName + " onto " + b.name + "? This rewrites the commits of " + curName + ".")) op("/api/branch-rebase", {name: b.name}, "Rebased onto " + b.name);
+      {ic: "rebase", t: "Rebase " + curName + " onto this", off: b.current, f: async () => {
+        if (await dialog({title: "Rebase " + curName + "?", body: "Onto " + b.name + ". This rewrites the commits of " + curName + "; with conflicts it is cancelled and nothing changes.", ok: "Rebase", danger: true})) op("/api/branch-rebase", {name: b.name}, "Rebased onto " + b.name);
       }},
       {sep: 1},
       b.remote ? null : {ic: "push", t: "Push", f: () => op("/api/branch-push", {name: b.name}, "Pushed " + b.name)},
-      b.remote ? null : {ic: "edit", t: "Rename...", f: () => {
-        const n = prompt("Rename " + b.name + " to:", b.name);
-        if (n && n.trim() && n.trim() !== b.name) op("/api/branch-rename", {name: b.name, to: n.trim()}, "Renamed to " + n.trim());
+      b.remote ? null : {ic: "edit", t: "Rename...", f: async () => {
+        const n = await dialog({title: "Rename branch", body: b.name, input: 1, value: b.name, ok: "Rename"});
+        if (n && n !== b.name) op("/api/branch-rename", {name: b.name, to: n}, "Renamed to " + n);
       }},
       {ic: "copy", t: "Copy branch name", f: () => navigator.clipboard.writeText(b.name).then(() => toast("Copied " + b.name))},
       {sep: 1},
       {ic: "trash", t: b.remote ? "Delete from remote..." : "Delete...", danger: 1, off: b.current && !b.remote, f: async () => {
-        const msg = b.remote ? "Delete " + b.name + " from the server? This cannot be undone." : "Delete the local branch " + b.name + "?";
-        if (!confirm(msg)) return;
+        if (!await dialog({title: b.remote ? "Delete from the server?" : "Delete branch?", body: b.remote ? b.name + " is deleted from the remote. This cannot be undone." : b.name, ok: "Delete", danger: true})) return;
         const item = {name: b.name, remote: !!b.remote};
         try { await post("/api/branch-delete", {items: [item]}); toast("Deleted " + label); }
         catch (err) {
-          if (b.remote || !unmergedOf(err.message, [item]).length || !confirm(err.message + "\n\nForce delete " + b.name + "?")) { toast(err.message); return; }
+          if (b.remote || !unmergedOf(err.message, [item]).length || !await dialog({title: "Force delete?", body: b.name + " is not fully merged. Its commits may be lost.", ok: "Force delete", danger: true})) { toast(plainErr(err.message)); return; }
           try { await post("/api/branch-delete", {items: [item], force: true}); toast("Deleted " + label); } catch (e2) { toast(e2.message); }
         }
         state.selB = new Set(); state.focusBranch = null; await refreshAll();
@@ -1827,7 +1864,7 @@ async function runOp(path, busy, done) {
 }
 
 $("#newBranchBtn").onclick = async () => {
-  const name = prompt("New branch name (created from the current HEAD):");
+  const name = await dialog({title: "New branch", body: "Created from the current HEAD and checked out.", input: 1, placeholder: "branch-name", ok: "Create"});
   if (!name) return;
   try {
     await post("/api/new-branch", {name});
@@ -1877,19 +1914,19 @@ $("#cmpBtn").onclick = () => {
     if (!name) return toast("Give the workspace a name");
     await act("/api/workspace-create", {name}, "Workspace created");
   }
-  document.addEventListener("click", e => {
+  document.addEventListener("click", async e => {
     if (e.target.closest("#wsBtn")) return pop.hidden ? open() : close();
     if (pop.hidden || !pop.contains(e.target)) return;
     const ren = e.target.closest("[data-wsren]"), del = e.target.closest("[data-wsdel]");
     if (ren) {
       const w = workspaces.find(x => x.id === ren.dataset.wsren);
-      const name = prompt("Workspace name", w ? w.name : "");
-      if (name && name.trim()) act("/api/workspace-rename", {id: ren.dataset.wsren, name});
+      const name = await dialog({title: "Rename workspace", input: 1, value: w ? w.name : "", ok: "Rename"});
+      if (name) act("/api/workspace-rename", {id: ren.dataset.wsren, name});
       return;
     }
     if (del) {
       const w = workspaces.find(x => x.id === del.dataset.wsdel);
-      if (confirm('Delete workspace "' + (w ? w.name : "") + '"? Its repositories stay on disk and appear under Recent.')) act("/api/workspace-delete", {id: del.dataset.wsdel});
+      if (await dialog({title: 'Delete workspace "' + (w ? w.name : "") + '"?', body: "Its repositories stay on disk and appear under Recent.", ok: "Delete", danger: true})) act("/api/workspace-delete", {id: del.dataset.wsdel});
       return;
     }
     if (e.target.closest("#wsAdd")) return create();
