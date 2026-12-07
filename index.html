@@ -1696,12 +1696,6 @@ $("#railOpen").onclick = () => pickRepo();
     } catch (err) { toast(err.message); }
   }
 
-  // the branches git refused to delete because they are not fully merged (error lines are "name: message")
-  const unmergedOf = (msg, items) => {
-    const bad = new Set(msg.split("\n").filter(l => /not fully merged/.test(l)).map(l => l.split(": ")[0]));
-    return items.filter(i => !i.remote && bad.has(i.name));
-  };
-
   function build(sel) {
     const cur = state.branches.find(b => b.current);
     const curName = cur ? cur.name : "HEAD";
@@ -1714,14 +1708,10 @@ $("#railOpen").onclick = () => pickRepo();
         {ic: "trash", t: "Delete " + dels.length + " branch" + (dels.length === 1 ? "" : "es") + "...", danger: 1, off: !dels.length, f: async () => {
           const rem = dels.filter(b => b.remote).length;
           const list = dels.map(b => (b.remote ? "[remote] " : "") + b.name).join("\n");
-          if (!await dialog({title: "Delete " + dels.length + " branches?", body: list + (rem ? "\n\nRemote branches are deleted from the server and this cannot be undone." : ""), ok: "Delete", danger: true})) return;
+          if (!await dialog({title: "Delete " + dels.length + " branches?", body: list + "\n\nCommits that exist only on these branches are lost." + (rem ? " Remote branches are deleted from the server and this cannot be undone." : ""), ok: "Delete", danger: true})) return;
           const items = dels.map(b => ({name: b.name, remote: !!b.remote}));
-          try { await post("/api/branch-delete", {items}); toast("Deleted " + items.length + " branches"); }
-          catch (err) {
-            const unmerged = unmergedOf(err.message, items);
-            if (!unmerged.length || !await dialog({title: "Force delete?", body: "These branches are not fully merged:\n" + unmerged.map(i => i.name).join("\n") + "\n\nTheir commits may be lost.", ok: "Force delete", danger: true})) { toast(plainErr(err.message)); await refreshAll(); return; }
-            try { await post("/api/branch-delete", {items: unmerged, force: true}); toast("Deleted"); } catch (e2) { toast(e2.message); }
-          }
+          try { await post("/api/branch-delete", {items, force: true}); toast("Deleted " + items.length + " branches"); }
+          catch (err) { toast(plainErr(err.message)); }
           state.selB = new Set(); await refreshAll();
         }}
       ];
@@ -1751,13 +1741,10 @@ $("#railOpen").onclick = () => pickRepo();
       {ic: "copy", t: "Copy branch name", f: () => navigator.clipboard.writeText(b.name).then(() => toast("Copied " + b.name))},
       {sep: 1},
       {ic: "trash", t: b.remote ? "Delete from remote..." : "Delete...", danger: 1, off: b.current && !b.remote, f: async () => {
-        if (!await dialog({title: b.remote ? "Delete from the server?" : "Delete branch?", body: b.remote ? b.name + " is deleted from the remote. This cannot be undone." : b.name, ok: "Delete", danger: true})) return;
+        if (!await dialog({title: b.remote ? "Delete from the server?" : "Delete branch?", body: b.remote ? b.name + " is deleted from the remote. This cannot be undone." : b.name + "\n\nCommits that exist only on this branch are lost.", ok: "Delete", danger: true})) return;
         const item = {name: b.name, remote: !!b.remote};
-        try { await post("/api/branch-delete", {items: [item]}); toast("Deleted " + label); }
-        catch (err) {
-          if (b.remote || !unmergedOf(err.message, [item]).length || !await dialog({title: "Force delete?", body: b.name + " is not fully merged. Its commits may be lost.", ok: "Force delete", danger: true})) { toast(plainErr(err.message)); return; }
-          try { await post("/api/branch-delete", {items: [item], force: true}); toast("Deleted " + label); } catch (e2) { toast(e2.message); }
-        }
+        try { await post("/api/branch-delete", {items: [item], force: true}); toast("Deleted " + label); }
+        catch (err) { toast(plainErr(err.message)); }
         state.selB = new Set(); state.focusBranch = null; await refreshAll();
       }}
     ];
