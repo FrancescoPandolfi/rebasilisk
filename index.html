@@ -216,7 +216,7 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 .tnode:hover { background:var(--hover); }
 .tnode.active { background:var(--accent-soft); color:var(--accent-fg); }
 .tnode.folder { color:var(--text2); }
-.tnode.current { background:var(--accent-soft); color:var(--accent-fg); box-shadow:inset 2px 0 0 var(--accent); }
+.tnode.current { background:var(--accent-soft); color:var(--accent-fg); }
 .tnode.current .lname { font-weight:700; }
 .tnode.remote .lname { color:var(--muted); }
 .lname { overflow:hidden; text-overflow:ellipsis; min-width:0; }
@@ -730,7 +730,7 @@ function renderTree(node, depth, remote) {
       if (!inner && state.filter.trim()) continue;
       const key = (remote ? "r:" : "l:") + child.path;
       const closed = state.collapsed.has(key);
-      h += `<div class="tnode folder" data-fkey="${esc(key)}" style="padding-left:${pad}px"><span class="caret">${closed ? "▸" : "▾"}</span><span class="lname">${esc(part)}</span></div>`;
+      h += `<div class="tnode folder" data-fkey="${esc(key)}" style="padding-left:${pad}px"><span class="bdot">${closed ? BI.folder : BI.folderOpen}</span><span class="lname">${esc(part)}</span></div>`;
       if (!closed) h += inner;
     }
     if (child.leaf) h += leafRow(child.leaf, part, pad);
@@ -739,6 +739,8 @@ function renderTree(node, depth, remote) {
 }
 
 const BI = {
+  folder: '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  folderOpen: '<svg viewBox="0 0 24 24"><path d="M3 18V6a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v2M3 18l2.5-7.5A2 2 0 0 1 7.4 9H21a1 1 0 0 1 1 1.3L19.6 17a2 2 0 0 1-1.9 1.4H3z"/></svg>',
   home: '<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v10h12V10"/></svg>',
   branch: '<svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 7v10M18 11c0 4-6 3-12 6"/></svg>',
   remote: '<svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9a4.5 4.5 0 0 1 0 9z"/></svg>'
