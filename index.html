@@ -508,12 +508,12 @@ function avatarHTML(name, email, cls) {
   const tip = [name, email].filter(Boolean).join("\n");
   return `<span class="avatar${cls ? " " + cls : ""}" style="background:${colorFor(name)}"${tip ? ` data-tip="${esc(tip)}"` : ""}>${esc(initials(name))}${img}</span>`;
 }
-/* unix seconds (committer date) -> "12/05/2026 @ 6:38 PM" in the local time zone */
+/* unix seconds (committer date) -> "05/12/2026 @ 6:38 PM" in the local time zone */
 function fmtDate(ts) {
   if (!ts) return "";
   const d = new Date(ts * 1000), p = n => String(n).padStart(2, "0");
   const h = d.getHours() % 12 || 12;
-  return `${p(d.getMonth() + 1)}/${p(d.getDate())}/${d.getFullYear()} @ ${h}:${p(d.getMinutes())} ${d.getHours() < 12 ? "AM" : "PM"}`;
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} @ ${h}:${p(d.getMinutes())} ${d.getHours() < 12 ? "AM" : "PM"}`;
 }
 const colorFor = n => LANES[[...(n || "")].reduce((a, c) => a + c.charCodeAt(0), 0) % LANES.length];
 
