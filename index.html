@@ -370,17 +370,15 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 .w-trash:disabled { opacity:.45; cursor:default; background:var(--delbg); }
 .w-trash svg { width:14px; height:14px; }
 .w-sec { flex:1 1 0; min-height:0; display:flex; flex-direction:column; }
-.w-sec.w-empty { flex:none; }
 .w-sec + .w-sec { border-top:1px solid var(--line); }
 .w-sh { flex:none; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 12px; font-size:11px; font-weight:600; color:var(--muted); }
-.w-ttl { display:flex; align-items:center; gap:4px; min-width:0; }
-.w-car { flex:none; width:16px; height:16px; padding:0; display:grid; place-items:center; background:transparent; border:0; border-radius:4px; color:var(--faint); font-size:10px; cursor:pointer; }
-button.w-car:hover { color:var(--text); background:var(--hover); }
 .w-sh [data-group] { cursor:pointer; }
 .w-sh [data-group]:hover { color:var(--text); }
 .w-all { height:22px; padding:0 8px; background:transparent; border:1px solid; border-radius:var(--r-ctl); font-weight:600; font-size:11.5px; font-family:inherit; cursor:pointer; }
 .w-all.stage { background:var(--addbg); color:var(--addfg); border-color:transparent; } .w-all.stage:hover { background:var(--addgutter); }
 .w-all.unstage { background:var(--delbg); color:var(--delfg); border-color:transparent; } .w-all.unstage:hover { background:var(--delgutter); }
+.w-list:has(.w-none) { display:flex; flex-direction:column; }
+.w-none { flex:1; min-height:0; padding:16px; margin:0 12px 8px; border-radius:var(--r-ctl); font-size:11.5px; display:grid; place-items:center; }
 .w-list { flex:1; min-height:0; overflow:auto; padding:0 0 6px; }
 .w-list .fdir { margin-right:0; }
 .w-form { flex:none; padding:8px 12px 12px; border-top:1px solid var(--line); background:var(--panel); display:flex; flex-direction:column; gap:8px; }
@@ -1208,15 +1206,12 @@ function renderWipDetails() {
     s: ($("#csum") || {}).value || "", d: ($("#cdesc") || {}).value || "", a: !!($("#camend") || {}).checked,
     f: document.activeElement && document.activeElement.id,
   };
-  const shut = state.wipShut || (state.wipShut = new Set());
-  const sec = (cls, key, label, n, btn, body) => {
-    const closed = n && shut.has(key);
-    return `
-    <div class="w-sec${n && !closed ? "" : " w-empty"}">
-      <div class="w-sh"><span class="w-ttl">${n ? `<button class="w-car" data-wsec="${key}" title="${closed ? "Expand" : "Collapse"}" aria-expanded="${!closed}">${closed ? "▸" : "▾"}</button>` : '<span class="w-car"></span>'}<span ${key ? `data-group="${key}"` : ""}>${label} (${n})</span></span>${n ? btn : ""}</div>
-      ${n && !closed ? `<div class="w-list">${body}</div>` : ""}
+  // both sections stay open at all times; an empty one shows a dotted placeholder
+  const sec = (cls, key, label, n, btn, body) => `
+    <div class="w-sec">
+      <div class="w-sh"><span ${key ? `data-group="${key}"` : ""}>${label} (${n})</span>${n ? btn : ""}</div>
+      <div class="w-list">${n ? body : '<div class="empty-state w-none">No files</div>'}</div>
     </div>`;
-  };
   const unstagedItems = st.unstaged;
   const untr = st.untracked.map(p => ({code: "U", path: p}));
   $("#dhead").innerHTML = "";
@@ -1391,13 +1386,6 @@ document.addEventListener("input", e => { if (e.target.id === "csum" || e.target
 document.addEventListener("change", e => { if (e.target.id === "camend") updateCommitForm(); });
 document.addEventListener("click", async e => {
   const t = e.target;
-
-  const wc = t.closest("[data-wsec]");
-  if (wc) {
-    const k = wc.dataset.wsec, sh = state.wipShut || (state.wipShut = new Set());
-    if (sh.has(k)) sh.delete(k); else sh.add(k);
-    return renderWipDetails();
-  }
 
   const stg = t.closest(".stg, .w-all");
   if (stg) {
