@@ -1207,7 +1207,7 @@ function frow(code, path, add, del, mode) {
 }
 
 function setFlistActive(el) {
-  el.closest(".flist").querySelectorAll(".frow").forEach(x => x.classList.remove("active"));
+  (el.closest(".right") || el.closest(".flist")).querySelectorAll(".frow").forEach(x => x.classList.remove("active"));
   el.classList.add("active");
 }
 
@@ -1668,6 +1668,22 @@ $("#refresh").onclick = () => refreshAll();
 $("#railRefresh").onclick = () => refreshAll();
 $("#railGraph").onclick = () => showGraphView();
 $("#railOpen").onclick = () => pickRepo();
+
+/* Up / Down arrows walk the file list of the details pane (commit files, or Unstaged then Staged) and open each diff */
+document.addEventListener("keydown", e => {
+  if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
+  const tg = e.target;
+  if (tg && (/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName) || tg.isContentEditable)) return;
+  if (document.querySelector("#dlg, #cmenu:not([hidden]), #ipop:not([hidden]), #bpop:not([hidden])")) return;
+  const rows = [...document.querySelectorAll(".right .frow")];
+  if (!rows.length) return;
+  e.preventDefault();
+  const at = rows.findIndex(r => r.classList.contains("active"));
+  const next = rows[at < 0 ? 0 : Math.max(0, Math.min(rows.length - 1, at + (e.key === "ArrowDown" ? 1 : -1)))];
+  if (!next || next === rows[at]) return;
+  next.click();
+  next.scrollIntoView({block: "nearest"});
+});
 
 /* branch context menu (right click) and actions on one or many selected branches */
 (function () {
