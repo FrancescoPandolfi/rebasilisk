@@ -152,6 +152,17 @@ button, input, select { font:inherit; color:inherit; }
 #ipop .i-msg { min-height:16px; font-size:11.5px; }
 #ipop .i-msg.err { color:var(--red); }
 #ipop .i-msg.ok { color:var(--green); }
+#side .leaf { user-select:none; }
+#cmenu { position:fixed; z-index:80; min-width:230px; max-width:340px; padding:5px; background:var(--panel2); border:1px solid var(--line-strong); border-radius:10px; box-shadow:0 12px 32px var(--shadow); }
+#cmenu .cm-h { padding:5px 8px 6px; font-size:10.5px; font-weight:600; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#cmenu .cm-i { display:flex; align-items:center; gap:9px; height:28px; padding:0 8px; border-radius:6px; cursor:pointer; font-size:12.5px; color:var(--text2); white-space:nowrap; user-select:none; }
+#cmenu .cm-i svg { flex:none; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; color:var(--muted); }
+#cmenu .cm-i span { overflow:hidden; text-overflow:ellipsis; }
+#cmenu .cm-i:hover { background:var(--hover); color:var(--text); }
+#cmenu .cm-i.danger { color:var(--red); }
+#cmenu .cm-i.danger svg { color:var(--red); }
+#cmenu .cm-i.off { opacity:.4; pointer-events:none; }
+#cmenu .cm-sep { height:1px; margin:4px 2px; background:var(--line); }
 #bpop { position:fixed; z-index:70; width:300px; max-height:min(70vh, 520px); display:flex; flex-direction:column; background:var(--panel2); border:1px solid var(--line-strong); border-radius:10px; box-shadow:0 12px 32px var(--shadow); overflow:hidden; }
 .bp-s { display:flex; align-items:center; gap:8px; margin:8px; padding:0 10px; height:34px; flex:none; border:1px solid var(--line-strong); border-radius:8px; background:var(--canvas); color:var(--muted); }
 .bp-s:focus-within { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); }
@@ -505,7 +516,7 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp
 const LANES = ["#6aa9ff","#4cc38a","#e8a13a","#f0566a","#b794f6","#3cb5a8","#ff8a9b","#d2b4ff"];
 const GLOBAL = ["/api/repos", "/api/open", "/api/close", "/api/pick", "/api/workspace-create", "/api/workspace-switch", "/api/workspace-rename", "/api/workspace-delete", "/api/integrations", "/api/integration-set", "/api/integration-remove"];
 const state = { repo: null, logRef: null, sel: null, status: null, extras: {stashes:[], tags:[]}, branches: [],
-                collapsed: new Set(), filter: "", title: "" };
+                collapsed: new Set(), filter: "", title: "", selB: new Set(), anchorB: null };
 const ACC_KEYS = ["local", "remote", "stash", "tags"];
 state.accH = {};
 try {
@@ -759,7 +770,7 @@ const BI = {
   remote: '<svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9a4.5 4.5 0 0 1 0 9z"/></svg>'
 };
 function leafRow(b, label, pad) {
-  const cls = ["tnode", "leaf", b.current ? "current" : "", b.remote ? "remote" : "", state.focusBranch === b.name ? "active" : ""].join(" ");
+  const cls = ["tnode", "leaf", b.current ? "current" : "", b.remote ? "remote" : "", state.selB.has(b.name) || state.focusBranch === b.name ? "active" : ""].join(" ");
   return `<div class="${cls}" data-name="${esc(b.name)}" data-remote="${b.remote ? 1 : 0}" style="padding-left:${pad}px"
     title="${esc(b.sha)} · ${esc(b.subject)}  (double-click to check out)"><span class="bdot">${b.current ? BI.home : b.remote ? BI.remote : BI.branch}</span><span class="lname">${esc(label)}</span>${b.current ? '<span class="check">✓</span>' : ""}</div>`;
 }
@@ -1468,7 +1479,23 @@ document.addEventListener("click", async e => {
   if (leaf) {
     // The first click redraws the sidebar, so the browser never sends "dblclick" for the new node:
     // detect the second click through the click count instead.
+    const name = leaf.dataset.name;
+    if (e.shiftKey || e.metaKey || e.ctrlKey) {
+      // multi-select: shift = range from the anchor, cmd/ctrl = toggle one
+      if (e.shiftKey && state.anchorB) {
+        const names = [...document.querySelectorAll("#side .leaf[data-name]")].map(x => x.dataset.name);
+        const a = names.indexOf(state.anchorB), z = names.indexOf(name);
+        if (a >= 0 && z >= 0) state.selB = new Set(names.slice(Math.min(a, z), Math.max(a, z) + 1));
+      } else {
+        const s = new Set(state.selB.size ? state.selB : (state.focusBranch ? [state.focusBranch] : []));
+        s.has(name) ? s.delete(name) : s.add(name);
+        state.selB = s; state.anchorB = name;
+      }
+      state.focusBranch = null;
+      return renderSidebar();
+    }
     if (e.detail >= 2) return checkoutLeaf(leaf);
+    state.selB = new Set([name]); state.anchorB = name;
     return focusBranch(leaf);
   }
 
@@ -1601,6 +1628,124 @@ $("#refresh").onclick = () => refreshAll();
 $("#railRefresh").onclick = () => refreshAll();
 $("#railGraph").onclick = () => showGraphView();
 $("#railOpen").onclick = () => pickRepo();
+
+/* branch context menu (right click) and actions on one or many selected branches */
+(function () {
+  const IC = {
+    checkout: '<path d="M5 12l4 4 10-10"/>',
+    branch: '<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 7v10M18 11c0 4-6 3-12 6"/>',
+    merge: '<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 7v10M8 5c6 0 8 3 8 5"/>',
+    rebase: '<path d="M12 4v16M6 10l6-6 6 6"/>',
+    push: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    edit: '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>',
+    copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+    trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>'
+  };
+  const menu = document.createElement("div");
+  menu.id = "cmenu"; menu.hidden = true;
+  document.body.appendChild(menu);
+  const close = () => { menu.hidden = true; };
+  let acts = [];
+  const shortName = b => b.remote ? b.name.split("/").slice(1).join("/") : b.name;
+
+  async function op(path, body, done) {
+    try {
+      await post(path, body);
+      if (done) toast(done);
+      await refreshAll();
+    } catch (err) { toast(err.message); }
+  }
+
+  function build(sel) {
+    const cur = state.branches.find(b => b.current);
+    const curName = cur ? cur.name : "HEAD";
+    if (sel.length > 1) {
+      const dels = sel.filter(b => !b.current);
+      return [
+        {h: sel.length + " branches selected"},
+        {ic: "copy", t: "Copy " + sel.length + " names", f: () => navigator.clipboard.writeText(sel.map(b => b.name).join("\n")).then(() => toast("Copied " + sel.length + " names"))},
+        {sep: 1},
+        {ic: "trash", t: "Delete " + dels.length + " branch" + (dels.length === 1 ? "" : "es") + "...", danger: 1, off: !dels.length, f: async () => {
+          const rem = dels.filter(b => b.remote).length;
+          const list = dels.map(b => (b.remote ? "[remote] " : "") + b.name).join("\n");
+          if (!confirm("Delete these branches?\n\n" + list + (rem ? "\n\nRemote branches are deleted from the server and this cannot be undone." : ""))) return;
+          const items = dels.map(b => ({name: b.name, remote: !!b.remote}));
+          try { await post("/api/branch-delete", {items}); toast("Deleted " + items.length + " branches"); }
+          catch (err) {
+            if (!confirm(err.message + "\n\nForce delete the local branches that are not fully merged?")) { await refreshAll(); return; }
+            try { await post("/api/branch-delete", {items: items.filter(i => !i.remote), force: true}); toast("Deleted"); } catch (e2) { toast(e2.message); }
+          }
+          state.selB = new Set(); await refreshAll();
+        }}
+      ];
+    }
+    const b = sel[0];
+    const label = shortName(b);
+    return [
+      {h: b.name},
+      {ic: "checkout", t: "Checkout", off: b.current, f: () => checkoutBranch(b.name, b.remote)},
+      {ic: "branch", t: "New branch from here...", f: () => {
+        const n = prompt("New branch name (created from " + b.name + "):", "");
+        if (n && n.trim()) op("/api/branch-create", {name: n.trim(), from: b.name}, "Switched to " + n.trim());
+      }},
+      {sep: 1},
+      {ic: "merge", t: "Merge into " + curName, off: b.current, f: () => {
+        if (confirm("Merge " + b.name + " into " + curName + "?")) op("/api/branch-merge", {name: b.name}, "Merged " + b.name);
+      }},
+      {ic: "rebase", t: "Rebase " + curName + " onto this", off: b.current, f: () => {
+        if (confirm("Rebase " + curName + " onto " + b.name + "? This rewrites the commits of " + curName + ".")) op("/api/branch-rebase", {name: b.name}, "Rebased onto " + b.name);
+      }},
+      {sep: 1},
+      b.remote ? null : {ic: "push", t: "Push", f: () => op("/api/branch-push", {name: b.name}, "Pushed " + b.name)},
+      b.remote ? null : {ic: "edit", t: "Rename...", f: () => {
+        const n = prompt("Rename " + b.name + " to:", b.name);
+        if (n && n.trim() && n.trim() !== b.name) op("/api/branch-rename", {name: b.name, to: n.trim()}, "Renamed to " + n.trim());
+      }},
+      {ic: "copy", t: "Copy branch name", f: () => navigator.clipboard.writeText(b.name).then(() => toast("Copied " + b.name))},
+      {sep: 1},
+      {ic: "trash", t: b.remote ? "Delete from remote..." : "Delete...", danger: 1, off: b.current && !b.remote, f: async () => {
+        const msg = b.remote ? "Delete " + b.name + " from the server? This cannot be undone." : "Delete the local branch " + b.name + "?";
+        if (!confirm(msg)) return;
+        const item = {name: b.name, remote: !!b.remote};
+        try { await post("/api/branch-delete", {items: [item]}); toast("Deleted " + label); }
+        catch (err) {
+          if (b.remote || !confirm(err.message + "\n\nForce delete " + b.name + "?")) { toast(err.message); return; }
+          try { await post("/api/branch-delete", {items: [item], force: true}); toast("Deleted " + label); } catch (e2) { toast(e2.message); }
+        }
+        state.selB = new Set(); state.focusBranch = null; await refreshAll();
+      }}
+    ];
+  }
+
+  document.addEventListener("contextmenu", e => {
+    const leaf = e.target.closest("#side .leaf[data-name]");
+    if (!leaf) { close(); return; }
+    e.preventDefault();
+    const name = leaf.dataset.name;
+    if (!state.selB.has(name)) { state.selB = new Set([name]); state.anchorB = name; state.focusBranch = name; renderSidebar(); }
+    const sel = state.branches.filter(b => state.selB.has(b.name));
+    if (!sel.length) return;
+    acts = build(sel).filter(Boolean);
+    menu.innerHTML = acts.map((a, i) => a.h ? `<div class="cm-h">${esc(a.h)}</div>` : a.sep ? `<div class="cm-sep"></div>` :
+      `<div class="cm-i${a.danger ? " danger" : ""}${a.off ? " off" : ""}" data-i="${i}"><svg viewBox="0 0 24 24">${IC[a.ic] || ""}</svg><span>${esc(a.t)}</span></div>`).join("");
+    menu.hidden = false;
+    const w = menu.offsetWidth, hgt = menu.offsetHeight;
+    menu.style.left = Math.max(6, Math.min(e.clientX, innerWidth - w - 6)) + "px";
+    menu.style.top = Math.max(6, Math.min(e.clientY, innerHeight - hgt - 6)) + "px";
+  });
+  menu.addEventListener("click", e => {
+    const it = e.target.closest(".cm-i[data-i]");
+    if (!it) return;
+    const a = acts[+it.dataset.i];
+    close();
+    if (a && a.f) a.f();
+  });
+  document.addEventListener("mousedown", e => { if (!menu.hidden && !menu.contains(e.target)) close(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+  window.addEventListener("blur", close);
+  document.addEventListener("scroll", close, true);
+})();
+
 /* integrations popover: host + personal access token, saved by the server (never kept in the page) */
 (function () {
   const pop = document.createElement("div");

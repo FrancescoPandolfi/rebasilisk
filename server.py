@@ -418,6 +418,78 @@ def new_branch(body):
     return {"ok": True}
 
 
+def fail(p, default):
+    raise RuntimeError((p.stderr or p.stdout).strip() or default)
+
+
+def branch_create(body):
+    # new branch from any branch/remote branch, then switch to it
+    name, base = ref(body.get("name")), ref(body.get("from") or "HEAD")
+    p = run("switch", "-c", name, base)
+    if p.returncode != 0:
+        fail(p, "Could not create branch")
+    return {"ok": True}
+
+
+def branch_merge(body):
+    p = run("merge", "--no-edit", ref(body.get("name")))
+    if p.returncode != 0:
+        run("merge", "--abort")
+        fail(p, "Merge failed (aborted, nothing changed)")
+    return {"ok": True}
+
+
+def branch_rebase(body):
+    p = run("rebase", ref(body.get("name")))
+    if p.returncode != 0:
+        run("rebase", "--abort")
+        fail(p, "Rebase failed (aborted, nothing changed)")
+    return {"ok": True}
+
+
+def branch_rename(body):
+    p = run("branch", "-m", ref(body.get("name")), ref(body.get("to")))
+    if p.returncode != 0:
+        fail(p, "Could not rename branch")
+    return {"ok": True}
+
+
+def branch_push(body):
+    name = ref(body.get("name"))
+    cur = git("rev-parse", "--abbrev-ref", "HEAD", check=False).strip()
+    if name == cur:
+        return push()
+    up = run("rev-parse", "--abbrev-ref", "--symbolic-full-name", name + "@{u}")
+    p = run("push", "origin", name) if up.returncode == 0 else run("push", "-u", "origin", name)
+    if p.returncode != 0:
+        fail(p, "Push failed")
+    return {"ok": True}
+
+
+def branch_delete(body):
+    # items: [{name, remote}]; local ones with `git branch -d/-D`, remote ones with `git push <remote> --delete`
+    items = body.get("items")
+    if not isinstance(items, list) or not items:
+        raise ValueError("No branches given")
+    cur = git("rev-parse", "--abbrev-ref", "HEAD", check=False).strip()
+    errors = []
+    for it in items:
+        name = ref(it.get("name"))
+        if it.get("remote"):
+            remote, _, rest = name.partition("/")
+            p = run("push", remote, "--delete", ref(rest)) if rest else None
+        elif name == cur:
+            errors.append(name + ": it is checked out")
+            continue
+        else:
+            p = run("branch", "-D" if body.get("force") else "-d", name)
+        if p is None or p.returncode != 0:
+            errors.append("%s: %s" % (name, ((p.stderr or p.stdout).strip() if p else "invalid name")))
+    if errors:
+        raise RuntimeError("\n".join(errors))
+    return {"ok": True}
+
+
 def resolve_repo(path):
     path = os.path.expanduser((path or "").strip())
     if not path or not os.path.isdir(path):
@@ -624,6 +696,12 @@ REPO_POST = {
     "/api/pull": lambda p: pull(),
     "/api/push": lambda p: push(),
     "/api/new-branch": lambda p: new_branch(p),
+    "/api/branch-create": lambda p: branch_create(p),
+    "/api/branch-merge": lambda p: branch_merge(p),
+    "/api/branch-rebase": lambda p: branch_rebase(p),
+    "/api/branch-rename": lambda p: branch_rename(p),
+    "/api/branch-push": lambda p: branch_push(p),
+    "/api/branch-delete": lambda p: branch_delete(p),
     "/api/stage": lambda p: stage(p),
     "/api/unstage": lambda p: unstage(p),
     "/api/discard-all": lambda p: discard_all(p),
