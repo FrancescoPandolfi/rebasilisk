@@ -316,6 +316,10 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 
 /* ---------- right column: fixed header, resizer, file list ---------- */
 .d-head { flex:0 0 auto; height:210px; overflow:auto; padding:14px 16px 8px; }
+.d-head:has(> .d-foot) { display:flex; flex-direction:column; overflow:hidden; padding:0; }
+.d-scroll { flex:1; min-height:0; overflow:auto; padding:14px 16px 8px; }
+.d-foot { flex:none; padding:8px 16px 10px; border-top:1px solid var(--line); background:var(--panel); }
+.d-foot .d-person { margin:0 0 6px; }
 .d-resizer { flex:0 0 5px; cursor:ns-resize; background:transparent; border-top:1px solid var(--line); }
 .d-resizer:hover, .d-resizer.drag { background:var(--accent); }
 .d-files { flex:1; min-height:0; overflow:auto; }
@@ -1128,15 +1132,15 @@ function renderCommitDetails(c) {
   const lines = c.message.split("\n");
   const subject = lines[0], body = lines.slice(1).join("\n").trim();
   $("#dhead").innerHTML = `
-    <div class="d-subj">${esc(subject)}</div>
-    ${body ? `<div class="d-body">${esc(body)}</div>` : ""}
-    <div class="d-person">
+    <div class="d-scroll"><div class="d-subj">${esc(subject)}</div>
+    ${body ? `<div class="d-body">${esc(body)}</div>` : ""}</div>
+    <div class="d-foot"><div class="d-person">
       ${avatarHTML(c.author, c.email, "lg")}
       <div class="d-who"><div class="d-name">${esc(c.author)}</div><div class="muted small">committed ${esc(fmtDate(c.date))}</div></div>
       <span class="hash">${esc(c.sha.slice(0, 10))}</span>
     </div>
-    ${c.parents.length ? `<div class="muted small">Parent${c.parents.length > 1 ? "s" : ""} ${c.parents.map(p => `<span class="hash">${esc(p.slice(0, 7))}</span>`).join(" ")}</div>` : ""}`;
-  $("#dhead").scrollTop = 0;
+    ${c.parents.length ? `<div class="muted small">Parent${c.parents.length > 1 ? "s" : ""} ${c.parents.map(p => `<span class="hash">${esc(p.slice(0, 7))}</span>`).join(" ")}</div>` : ""}</div>`;
+  $("#dhead").scrollTop = 0; $("#dhead .d-scroll").scrollTop = 0;
   $("#dfiles").innerHTML = `
     <div class="files-h"><span>${c.files.length} modified</span></div>
     <div class="flist" data-src="commit:${esc(c.sha)}">
