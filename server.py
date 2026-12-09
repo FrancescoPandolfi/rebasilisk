@@ -151,9 +151,16 @@ def get_status():
     return res
 
 
+def show_args(sha):
+    # A merge commit has no plain diff (git show prints a combined diff, empty for a clean merge):
+    # show what it brought in compared with its first parent, as GitHub and GitKraken do.
+    merge = len(git("rev-list", "--parents", "-n", "1", sha, check=False).split()) > 2
+    return ["show", "-m", "--first-parent"] if merge else ["show"]
+
+
 def get_diff(q):
     if q.get("commit"):
-        args = ["show", "--format=", "--no-color", "-M", ref(q["commit"])]
+        args = show_args(ref(q["commit"])) + ["--format=", "--no-color", "-M", ref(q["commit"])]
     elif q.get("compare"):
         a, _, b = q["compare"].partition("...")
         args = ["diff", "--no-color", "-M", "%s...%s" % (ref(a), ref(b))]
@@ -172,8 +179,9 @@ def get_commit(sha):
     sha = ref(sha)
     meta = git("show", "-s", "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%ct%x1f%B", sha)
     full, parents, author, email, date, message = meta.split("\x1f", 5)
-    names = git("show", "--format=", "--name-status", "-M", sha, check=False).splitlines()
-    nums = git("show", "--format=", "--numstat", "-M", sha, check=False).splitlines()
+    base = show_args(sha)
+    names = git(*base, "--format=", "--name-status", "-M", sha, check=False).splitlines()
+    nums = git(*base, "--format=", "--numstat", "-M", sha, check=False).splitlines()
     files = []
     for name_line, num_line in zip(names, nums):
         st = name_line.split("\t")
