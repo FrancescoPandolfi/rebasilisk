@@ -435,6 +435,59 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 .btn:disabled { opacity:.45; cursor:default; filter:none; }
 
 /* ---------- light theme: same tokens, new values (toggle: rail, bottom) ---------- */
+
+/* ===== merge / rebase conflicts: status bar and the conflict editor ===== */
+#opbar { flex:none; display:flex; align-items:center; gap:8px; min-height:38px; padding:0 12px; background:color-mix(in srgb, var(--amber) 14%, var(--panel)); border:1px solid color-mix(in srgb, var(--amber) 45%, var(--line)); border-radius:var(--r-panel); color:var(--wip-fg); }
+#opbar .ob-t { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+#opbar .btn { height:26px; }
+.app.empty #opbar { display:none; }
+.btn.danger { background:color-mix(in srgb, var(--red) 16%, var(--panel2)); border-color:color-mix(in srgb, var(--red) 50%, var(--line)); color:var(--red); font-weight:600; }
+.btn.danger:hover { background:color-mix(in srgb, var(--red) 26%, var(--panel2)); }
+.btn:disabled { opacity:.45; cursor:default; }
+.crow { display:flex; align-items:center; gap:8px; padding:5px 10px; margin:1px 6px; border-radius:var(--r-ctl); cursor:pointer; min-width:0; }
+.crow:hover { background:var(--hover); }
+.st-X { background:color-mix(in srgb, var(--red) 16%, transparent); color:var(--red); }
+#ced { position:fixed; inset:var(--gap) var(--gap) var(--gap) 56px; z-index:80; display:flex; flex-direction:column; background:var(--panel); border:1px solid var(--line-strong); border-radius:var(--r-panel); box-shadow:0 16px 48px var(--shadow); overflow:hidden; }
+#ced .ce-h { flex:none; display:flex; align-items:center; gap:8px; height:46px; padding:0 12px; border-bottom:1px solid var(--line); }
+#ced .ce-h h3 { margin:0; font-size:13px; font-weight:600; }
+#ced .ce-sp { flex:1; }
+#ced .btn { height:28px; padding:0 12px; }
+#ced .ce-body { flex:1; min-height:0; display:grid; grid-template-columns:220px minmax(0,1fr); }
+#ced .ce-files { border-right:1px solid var(--line); overflow:auto; padding:6px 0; }
+.ce-f { display:flex; align-items:center; gap:8px; padding:5px 10px; margin:1px 6px; border-radius:var(--r-ctl); cursor:pointer; min-width:0; }
+.ce-f:hover { background:var(--hover); }
+.ce-f.active { background:var(--accent-soft); }
+.ce-f.done .fpath { color:var(--muted); text-decoration:line-through; }
+.ce-f .badge-st svg { width:12px; height:12px; }
+#ced .ce-main { min-width:0; min-height:0; display:flex; flex-direction:column; }
+#ced .ce-bar { flex:none; display:flex; align-items:center; gap:8px; padding:8px 12px; border-bottom:1px solid var(--line); min-width:0; }
+#ced .ce-bar .ce-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+#ced .ce-left { color:var(--wip-fg); font-size:11.5px; }
+#ced .ce-left.ok { color:var(--green); }
+#ced .ce-cmp { flex:1 1 0; min-height:0; overflow:auto; font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; }
+#ced .ce-cols { position:sticky; top:0; z-index:1; display:grid; grid-template-columns:1fr 1fr; background:var(--panel2); border-bottom:1px solid var(--line); font:600 11px/1 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif; color:var(--muted); }
+#ced .ce-cols div { padding:9px 12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#ced .ce-cols div + div, #ced .cs > .cc + .cc { border-left:1px solid var(--line); }
+#ced .cs { display:grid; grid-template-columns:1fr 1fr; }
+#ced .cc { min-width:0; padding:0 12px; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--body); }
+#ced .cs.conf { margin:6px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+#ced .cs.conf .cc { padding:6px 12px 8px; }
+#ced .cc.o { background:color-mix(in srgb, var(--blue) 10%, var(--panel)); }
+#ced .cc.t { background:color-mix(in srgb, var(--purple) 10%, var(--panel)); }
+#ced .cc.o.pick { background:color-mix(in srgb, var(--blue) 24%, var(--panel)); box-shadow:inset 3px 0 var(--blue); }
+#ced .cc.t.pick { background:color-mix(in srgb, var(--purple) 24%, var(--panel)); box-shadow:inset 3px 0 var(--purple); }
+#ced .cpick { display:flex; align-items:center; gap:7px; margin-bottom:4px; font:600 11px/1.2 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif; color:var(--text); cursor:pointer; }
+#ced .cpick input { margin:0; accent-color:var(--accent); }
+#ced .cmt { color:var(--faint); font-style:italic; }
+#ced .cs-gap { grid-column:1 / -1; width:100%; padding:3px 12px; color:var(--muted); font:11px/1.4 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif; background:var(--hunkbg); border:0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); text-align:left; cursor:pointer; }
+#ced .cs-gap:hover { color:var(--text); }
+#ced .ce-out { flex:1 1 0; min-height:0; display:flex; flex-direction:column; border-top:1px solid var(--line-strong); }
+#ced .ce-oh { flex:none; padding:7px 12px; font-size:11px; font-weight:600; color:var(--muted); background:var(--panel2); }
+#ced .ce-ta { flex:1; min-height:0; resize:none; border:0; outline:0; padding:8px 12px; background:var(--canvas); color:var(--text); font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; tab-size:4; white-space:pre; overflow:auto; }
+#ced .ce-choice { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:24px; text-align:center; color:var(--muted); background-image:radial-gradient(circle, #ffffff12 1px, transparent 1.2px); background-size:14px 14px; }
+:root[data-theme="light"] #ced .ce-choice { background-image:radial-gradient(circle, #00000018 1px, transparent 1.2px); }
+#ced .ce-choice .row { display:flex; gap:8px; }
+
 :root[data-theme="light"] {
   --canvas:#ebeae7; --panel:#f8f7f5; --panel2:#f0efec; --raised:#e4e2de;
   --line:#dad7d2; --line-strong:#c4c0ba; --hover:#eae8e4;
@@ -478,6 +531,8 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
     <div class="spacer"></div>
     <button class="tbtn" id="fetchBtn"><span class="ic"><svg viewBox="0 0 24 24"><path d="M7 17.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4.5 4.5 0 0 1 0 9"/><path d="M12 11v9M8.5 16.5l3.5 3.5 3.5-3.5"/></svg></span>Fetch</button>
   </header>
+
+  <div id="opbar" hidden></div>
 
   <section class="welcome" id="welcome"></section>
 
@@ -723,6 +778,7 @@ async function refreshAll(poll) {
     state.branches = branches; state.extras = extras; state.status = status;
     if (!same) {
       renderSidebar();
+      if (window.renderOpBar) renderOpBar();
       if (state.sel && state.sel.kind === "wip") renderWipDetails();
     }
     await loadLog(state.logRef, same);
@@ -1270,7 +1326,8 @@ function wlist(items, mode, src) {
 function renderWipDetails() {
   setWipMode(true);
   const st = state.status || {staged:[], unstaged:[], untracked:[]};
-  const nS = st.staged.length, nU = st.unstaged.length + st.untracked.length, total = nS + nU;
+  const nC = (st.conflicts || []).length;
+  const nS = st.staged.length, nU = st.unstaged.length + st.untracked.length, total = nS + nU + nC;
   const keep = {
     s: ($("#csum") || {}).value || "", d: ($("#cdesc") || {}).value || "", a: !!($("#camend") || {}).checked,
     f: document.activeElement && document.activeElement.id,
@@ -1286,6 +1343,7 @@ function renderWipDetails() {
   $("#dhead").innerHTML = "";
   $("#dfiles").innerHTML = `
     <div class="w-top"><button class="w-trash" id="discardAll" title="Discard all changes" aria-label="Discard all changes"${total ? "" : " disabled"}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button><span>${total} file change${total === 1 ? "" : "s"} on</span><span class="rbadge head" style="--bc:var(--blue)"><span class="rb-n">${esc($("#curBranch").textContent)}</span></span></div>
+    ${nC ? `<div class="w-sec"><div class="w-sh"><span>Conflicts (${nC})</span><button class="w-all unstage" data-resolve="">Resolve conflicts</button></div><div class="w-list"><div class="flist">${st.conflicts.map(c => `<div class="crow" data-resolve="${esc(c.path)}" title="${esc(c.path)}"><span class="badge-st st-X" data-tip="In conflict"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 17h.01"/></svg></span><span class="fpath">${esc(c.path)}</span></div>`).join("")}</div></div></div>` : ""}
     ${sec("", "unstaged", "Unstaged Files", nU, `<button class="w-all stage" data-mode="stage" data-all="stage:all">Stage All Changes</button>`,
       wlist(unstagedItems, "stage", "unstaged") + (untr.length ? wlist(untr, "stage", "") : ""))}
     ${sec("", "staged", "Staged Files", nS, `<button class="w-all unstage" data-mode="unstage" data-all="unstage:staged">Unstage All Changes</button>`,
@@ -1681,7 +1739,7 @@ document.addEventListener("keydown", e => {
   if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
   const tg = e.target;
   if (tg && (/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName) || tg.isContentEditable)) return;
-  if (document.querySelector("#dlg, #cmenu:not([hidden]), #ipop:not([hidden]), #bpop:not([hidden])")) return;
+  if (document.querySelector("#dlg, #ced, #cmenu:not([hidden]), #ipop:not([hidden]), #bpop:not([hidden])")) return;
   const files = [...document.querySelectorAll(".right .frow")];
   const commits = [...document.querySelectorAll(".grow.wip, .grow.commit")];
   const rows = state.kb === "files" && files.length ? files : commits.length && (state.kb === "graph" || state.sel) ? commits : files;
@@ -1717,9 +1775,10 @@ document.addEventListener("keydown", e => {
 
   async function op(path, body, done) {
     try {
-      await post(path, body);
-      if (done) toast(done);
+      const r = await post(path, body);
+      if (r.conflicts) toast(conflictMsg(r)); else if (done) toast(done);
       await refreshAll();
+      if (r.conflicts && window.openConflicts) openConflicts();
     } catch (err) { toast(err.message); }
   }
 
@@ -1785,10 +1844,10 @@ document.addEventListener("keydown", e => {
       }},
       {sep: 1},
       {ic: "merge", t: "Merge into " + curName, off: b.current, f: async () => {
-        if (await dialog({title: "Merge " + b.name + "?", body: "Into " + curName + ". If there are conflicts the merge is cancelled and nothing changes.", ok: "Merge"})) op("/api/branch-merge", {name: b.name}, "Merged " + b.name);
+        if (await dialog({title: "Merge " + b.name + "?", body: "Into " + curName + ". If there are conflicts you resolve them in the conflict editor, or abort the merge.", ok: "Merge"})) op("/api/branch-merge", {name: b.name}, "Merged " + b.name);
       }},
       {ic: "rebase", t: "Rebase " + curName + " onto this", off: b.current, f: async () => {
-        if (await dialog({title: "Rebase " + curName + "?", body: "Onto " + b.name + ". This rewrites the commits of " + curName + "; with conflicts it is cancelled and nothing changes.", ok: "Rebase", danger: true})) op("/api/branch-rebase", {name: b.name}, "Rebased onto " + b.name);
+        if (await dialog({title: "Rebase " + curName + "?", body: "Onto " + b.name + ". This rewrites the commits of " + curName + "; with conflicts you resolve them in the conflict editor, or abort the rebase.", ok: "Rebase", danger: true})) op("/api/branch-rebase", {name: b.name}, "Rebased onto " + b.name);
       }},
       {sep: 1},
       b.remote ? null : {ic: "push", t: "Push", f: () => op("/api/branch-push", {name: b.name}, "Pushed " + b.name)},
@@ -1909,12 +1968,16 @@ $("#fetchBtn").onclick = () => runOp("/api/fetch", "Fetching…", "Fetch complet
 $("#pullBtn").onclick = () => runOp("/api/pull", "Pulling…", "Pull complete");
 $("#pushBtn").onclick = () => runOp("/api/push", "Pushing…", "Push complete");
 
+const OPNAME = {merge: "Merge", rebase: "Rebase", "cherry-pick": "Cherry-pick", revert: "Revert"};
+const conflictMsg = r => `${OPNAME[r.op] || "Operation"} stopped: ${r.conflicts} file${r.conflicts === 1 ? "" : "s"} in conflict`;
+
 async function runOp(path, busy, done) {
   try {
     toast(busy);
-    await post(path);
-    toast(done);
+    const r = await post(path);
+    toast(r.conflicts ? conflictMsg(r) : done);
     await refreshAll();
+    if (r.conflicts && window.openConflicts) openConflicts();
   } catch (e) { toast(e.message); }
 }
 
@@ -1996,6 +2059,236 @@ async function poll() {
 }
 setInterval(poll, 6000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+
+/* ---------- merge / rebase conflicts: status bar and the conflict editor ---------- */
+(function () {
+  const bar = $("#opbar");
+  const ed = {open: false, files: [], cur: null, data: null, segs: [], manual: false, wide: new Set()};
+  const ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><path d="M12 9v4M12 17h.01M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>';
+  const status = () => state.status || {conflicts: [], op: ""};
+
+  function opLabel() { return (OPNAME[status().op] || "Operation").toLowerCase(); }
+
+  window.renderOpBar = function () {
+    const st = status(), n = (st.conflicts || []).length;
+    if (!st.op && !n) { bar.hidden = true; bar.innerHTML = ""; return; }
+    const name = OPNAME[st.op] || "Conflicts";
+    const msg = n ? `${name} in progress: ${n} file${n === 1 ? "" : "s"} in conflict` : `${name} in progress: all conflicts resolved`;
+    bar.hidden = false;
+    bar.innerHTML = `${ICO}<span class="ob-t">${esc(msg)}</span>` +
+      (n ? `<button class="btn" data-ob="resolve">Resolve conflicts</button>` : `<button class="btn primary" data-ob="continue">Continue ${esc(opLabel())}</button>`) +
+      (st.op ? `<button class="btn danger" data-ob="abort">Abort ${esc(opLabel())}</button>` : "");
+  };
+
+  async function abort() {
+    const what = opLabel();
+    if (!await dialog({title: "Abort the " + what + "?", body: "Everything resolved so far is discarded and the branch goes back to how it was before the " + what + ".", ok: "Abort " + what, danger: true})) return;
+    try { await post("/api/op-abort"); toast("The " + what + " was aborted"); close(); await refreshAll(); } catch (e) { toast(e.message); }
+  }
+
+  async function proceed() {
+    const what = opLabel();
+    try {
+      const r = await post("/api/op-continue");
+      await refreshAll();
+      if (r.conflicts) { toast(conflictMsg(r)); openConflicts(); return; }
+      toast("The " + what + " is complete"); close();
+    } catch (e) { toast(e.message); }
+  }
+
+  bar.addEventListener("click", e => {
+    const b = e.target.closest("[data-ob]");
+    if (!b) return;
+    if (b.dataset.ob === "resolve") openConflicts();
+    else if (b.dataset.ob === "continue") proceed();
+    else if (b.dataset.ob === "abort") abort();
+  });
+  $("#dfiles").addEventListener("click", e => {
+    const r = e.target.closest("[data-resolve]");
+    if (r) openConflicts(r.dataset.resolve || null);
+  });
+
+  /* ----- parsing and building the result ----- */
+  function parse(text) {
+    // text with conflict markers -> [{t:"c", lines}, {t:"x", o, b, t2, head, tail}]
+    const segs = []; let common = [], cur = null, mode = "";
+    for (const ln of text.split("\n")) {
+      if (!cur && ln.startsWith("<<<<<<<")) { segs.push({t: "c", lines: common}); common = []; cur = {t: "x", o: [], base: [], th: [], head: ln, tail: "", pick: {o: false, t: false}}; mode = "o"; }
+      else if (cur && mode === "o" && ln.startsWith("|||||||")) mode = "base";
+      else if (cur && mode !== "th" && ln.startsWith("=======")) { cur.mid = ln; mode = "th"; }
+      else if (cur && mode === "th" && ln.startsWith(">>>>>>>")) { cur.tail = ln; segs.push(cur); cur = null; mode = ""; }
+      else if (cur) cur[mode === "o" ? "o" : mode === "base" ? "base" : "th"].push(ln);
+      else common.push(ln);
+    }
+    if (cur) common = [cur.head, ...cur.o, ...cur.base, ...cur.th];    // unterminated marker: keep as plain text
+    segs.push({t: "c", lines: common});
+    return segs;
+  }
+
+  function build() {
+    const out = [];
+    for (const g of ed.segs) {
+      if (g.t === "c") { out.push(...g.lines); continue; }
+      if (!g.pick.o && !g.pick.t) { out.push(g.head, ...g.o, g.mid, ...g.th, g.tail); continue; }   // unresolved: keep the markers
+      if (g.pick.o) out.push(...g.o);
+      if (g.pick.t) out.push(...g.th);
+    }
+    return out.join("\n");
+  }
+
+  const markers = text => (text.match(/^<<<<<<< /gm) || []).length + (text.match(/^>>>>>>> /gm) || []).length;
+  const conflictCount = () => Math.floor(markers(($("#ceOut") || {value: ""}).value) / 2);
+
+  /* ----- drawing ----- */
+  function cell(g, i, side) {
+    const lines = side === "o" ? g.o : g.th, who = side === "o" ? ed.data.ours : ed.data.theirs;
+    const on = side === "o" ? g.pick.o : g.pick.t;
+    return `<div class="cc ${side === "o" ? "o" : "t"}${on ? " pick" : ""}"><label class="cpick"><input type="checkbox" data-pick="${i}:${side}"${on ? " checked" : ""}>${esc(who)}</label>${lines.length ? esc(lines.join("\n")) : '<span class="cmt">(empty)</span>'}</div>`;
+  }
+
+  function drawCompare() {
+    let html = `<div class="ce-cols"><div>Ours: ${esc(ed.data.ours)}</div><div>Theirs: ${esc(ed.data.theirs)}</div></div>`;
+    ed.segs.forEach((g, i) => {
+      if (g.t === "x") { html += `<div class="cs conf" data-seg="${i}">${cell(g, i, "o")}${cell(g, i, "t")}</div>`; return; }
+      const L = g.lines, long = L.length > 10 && !ed.wide.has(i);
+      const pair = txt => `<div class="cs"><div class="cc">${esc(txt)}</div><div class="cc">${esc(txt)}</div></div>`;
+      if (!long) { if (L.join("").length || L.length > 1) html += pair(L.join("\n")); return; }
+      html += pair(L.slice(0, 3).join("\n")) + `<button class="cs-gap" data-wide="${i}">${L.length - 6} unchanged lines (click to show)</button>` + pair(L.slice(-3).join("\n"));
+    });
+    $("#ceCmp").innerHTML = html;
+  }
+
+  function status2() {
+    const left = conflictCount();
+    const el = $("#ceLeft"), save = $("#ceSave");
+    if (!el) return;
+    el.textContent = left ? `${left} conflict${left === 1 ? "" : "s"} left in the result` : "No conflicts left";
+    el.classList.toggle("ok", !left);
+    save.disabled = left > 0;
+  }
+
+  function drawFiles() {
+    $("#ceFiles").innerHTML = ed.files.map(f => `<div class="ce-f${f.path === ed.cur ? " active" : ""}${f.done ? " done" : ""}" data-f="${esc(f.path)}" title="${esc(f.path)}"><span class="badge-st ${f.done ? "st-A" : "st-X"}"><svg viewBox="0 0 24 24">${f.done ? '<path d="M5 12.5l4.5 4.5L19 7.5"/>' : '<path d="M12 8v5M12 17h.01"/>'}</svg></span><span class="fpath">${esc(f.path)}</span></div>`).join("");
+    const left = ed.files.filter(f => !f.done).length;
+    const cont = $("#ceCont");
+    cont.hidden = !status().op;
+    cont.disabled = left > 0 || (status().conflicts || []).length > 0;
+    $("#ceAbort").hidden = !status().op;
+  }
+
+  async function loadFile(path) {
+    ed.cur = path; ed.manual = false; ed.wide = new Set(); drawFiles();
+    const main = $("#ceMain");
+    main.innerHTML = '<div class="ce-choice">Loading...</div>';
+    let d;
+    try { d = await api("/api/conflict?path=" + encodeURIComponent(path)); } catch (e) { toast(e.message); main.innerHTML = '<div class="ce-choice">' + esc(e.message) + '</div>'; return; }
+    if (ed.cur !== path) return;
+    ed.data = d;
+    const mixed = d.binary || !d.has.ours || !d.has.theirs;
+    if (mixed) {
+      const side = (k, w) => d.has[k] ? `Keep the file from ${esc(w)}` : `Delete the file (${esc(w)} deleted it)`;
+      main.innerHTML = `<div class="ce-bar"><span class="ce-name">${esc(path)}</span></div><div class="ce-choice"><div>${d.binary ? "This is a binary file: pick one version." : "One side deleted this file and the other changed it: pick what to do."}</div><div class="row"><button class="btn" data-take="ours">${side("ours", d.ours)}</button><button class="btn" data-take="theirs">${side("theirs", d.theirs)}</button></div></div>`;
+      return;
+    }
+    ed.segs = parse(d.text);
+    main.innerHTML = `<div class="ce-bar"><span class="ce-name">${esc(path)}</span><span class="ce-left" id="ceLeft"></span><button class="btn" data-nav="-1" title="Previous conflict">Prev</button><button class="btn" data-nav="1" title="Next conflict">Next</button><button class="btn" data-take="ours" title="Use the whole file from ${esc(d.ours)}">All ours</button><button class="btn" data-take="theirs" title="Use the whole file from ${esc(d.theirs)}">All theirs</button><button class="btn primary" id="ceSave" disabled>Save and stage</button></div>
+      <div class="ce-cmp" id="ceCmp"></div>
+      <div class="ce-out"><div class="ce-oh">Result (editable)</div><textarea class="ce-ta" id="ceOut" spellcheck="false"></textarea></div>`;
+    drawCompare();
+    $("#ceOut").value = build();
+    status2();
+    const first = $("#ceCmp .cs.conf"); if (first) first.scrollIntoView({block: "nearest"});
+  }
+
+  function pickFile(next) {
+    const f = ed.files.find(x => !x.done);
+    if (f) return loadFile(f.path);
+    ed.cur = null; ed.data = null; drawFiles();
+    const left = (status().conflicts || []).length;
+    $("#ceMain").innerHTML = `<div class="ce-choice"><div>${left ? "Some files are still in conflict." : "All conflicts are resolved."}</div>${status().op && !left ? `<div class="row"><button class="btn primary" data-cont2>Continue ${esc(opLabel())}</button></div>` : ""}</div>`;
+  }
+
+  async function saveFile() {
+    const left = conflictCount();
+    if (left) return toast("The result still has conflict markers");
+    try {
+      await post("/api/conflict-save", {path: ed.cur, text: $("#ceOut").value});
+      await refreshAll();
+      const f = ed.files.find(x => x.path === ed.cur); if (f) f.done = true;
+      pickFile();
+    } catch (e) { toast(e.message); }
+  }
+
+  async function takeFile(side) {
+    try {
+      await post("/api/conflict-take", {path: ed.cur, side});
+      await refreshAll();
+      const f = ed.files.find(x => x.path === ed.cur); if (f) f.done = true;
+      pickFile();
+    } catch (e) { toast(e.message); }
+  }
+
+  function navigate(dir) {
+    const all = [...document.querySelectorAll("#ceCmp .cs.conf")];
+    if (!all.length) return;
+    const top = $("#ceCmp").getBoundingClientRect().top;
+    const pos = el => el.getBoundingClientRect().top - top;
+    const target = dir > 0 ? all.find(el => pos(el) > 60) || all[0] : [...all].reverse().find(el => pos(el) < 0) || all[all.length - 1];
+    target.scrollIntoView({block: "center", behavior: "smooth"});
+  }
+
+  function close() {
+    const el = $("#ced"); if (el) el.remove();
+    document.removeEventListener("keydown", onKey, true);
+    ed.open = false;
+  }
+
+  function onKey(e) {
+    if (e.key === "Escape" && !document.querySelector("#dlg")) { e.preventDefault(); close(); }
+  }
+
+  window.openConflicts = async function (path) {
+    const list = (status().conflicts || []).map(c => c.path);
+    if (!list.length) { toast("No files in conflict"); return; }
+    if (!ed.open) {
+      ed.files = list.map(p => ({path: p, done: false}));
+      const wrap = document.createElement("div");
+      wrap.id = "ced";
+      wrap.innerHTML = `<div class="ce-h"><h3>Resolve conflicts</h3><span class="ce-sp"></span><button class="btn primary" id="ceCont" hidden></button><button class="btn danger" id="ceAbort" hidden></button><button class="btn" id="ceClose">Close</button></div>
+        <div class="ce-body"><div class="ce-files" id="ceFiles"></div><div class="ce-main" id="ceMain"></div></div>`;
+      document.body.appendChild(wrap);
+      ed.open = true;
+      document.addEventListener("keydown", onKey, true);
+      wrap.addEventListener("click", async e => {
+        const t = e.target;
+        if (t.closest("#ceClose")) return close();
+        if (t.closest("#ceAbort")) return abort();
+        if (t.closest("#ceCont") || t.closest("[data-cont2]")) return proceed();
+        if (t.closest("#ceSave")) return saveFile();
+        const tk = t.closest("[data-take]"); if (tk) return takeFile(tk.dataset.take);
+        const nv = t.closest("[data-nav]"); if (nv) return navigate(+nv.dataset.nav);
+        const wd = t.closest("[data-wide]"); if (wd) { ed.wide.add(+wd.dataset.wide); const top = $("#ceCmp").scrollTop; drawCompare(); $("#ceCmp").scrollTop = top; return; }
+        const f = t.closest("[data-f]"); if (f && !t.closest("input")) { if (f.dataset.f !== ed.cur) loadFile(f.dataset.f); }
+      });
+      wrap.addEventListener("change", async e => {
+        const pk = e.target.closest("[data-pick]"); if (!pk) return;
+        const [i, side] = pk.dataset.pick.split(":"), g = ed.segs[+i];
+        if (ed.manual && !await dialog({title: "Replace your edits?", body: "The result was edited by hand. Choosing a side rebuilds it from the checkboxes and discards those edits.", ok: "Replace"})) { pk.checked = !pk.checked; return; }
+        g.pick[side] = pk.checked; ed.manual = false;
+        const top = $("#ceCmp").scrollTop; drawCompare(); $("#ceCmp").scrollTop = top;
+        $("#ceOut").value = build(); status2();
+      });
+      wrap.addEventListener("input", e => { if (e.target.id === "ceOut") { ed.manual = true; status2(); } });
+    }
+    ed.files.forEach(f => { if (!list.includes(f.path)) f.done = true; });
+    for (const p of list) if (!ed.files.some(f => f.path === p)) ed.files.push({path: p, done: false});
+    $("#ceCont").textContent = "Continue " + opLabel();
+    $("#ceAbort").textContent = "Abort " + opLabel();
+    drawFiles();
+    const target = path && ed.files.find(f => f.path === path) ? path : (ed.files.find(f => !f.done) || {}).path;
+    if (target) loadFile(target); else pickFile();
+  };
+})();
 </script>
 </body>
 </html>

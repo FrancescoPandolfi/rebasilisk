@@ -136,13 +136,19 @@ def get_graph(r=None, limit=400):
     return rows
 
 
+UNMERGED = ("DD", "AU", "UD", "UA", "DU", "AA", "UU")
+
+
 def get_status():
     out = git("status", "--porcelain=v1", "--untracked-files=all", check=False)
-    res = {"staged": [], "unstaged": [], "untracked": []}
+    res = {"staged": [], "unstaged": [], "untracked": [], "conflicts": [], "op": in_progress()}
     for line in out.splitlines():
         x, y, path = line[0], line[1], line[3:]
         if x == "?":
             res["untracked"].append(path)
+            continue
+        if x + y in UNMERGED:
+            res["conflicts"].append({"code": x + y, "path": path})
             continue
         if x != " ":
             res["staged"].append({"code": x, "path": path})
@@ -398,10 +404,27 @@ def fetch():
 
 
 def pull():
-    p = run("pull", "--ff-only")
+    busy = in_progress()
+    if busy:
+        raise RuntimeError("A %s is already in progress: finish or abort it first" % busy)
+    mode = git("config", "--get", "pull.rebase", check=False).strip().lower()
+    p = run("pull", "--rebase" if mode in ("true", "merges", "interactive") else "--no-rebase", "--no-edit")
     if p.returncode != 0:
-        raise RuntimeError((p.stderr or p.stdout).strip() or "Pull failed")
+        return conflict_result(p, "Pull failed")
     return {"ok": True}
+
+
+def conflict_result(p, default):
+    # A merge/rebase that stopped on conflicts is not an error: it is left in progress so the user resolves it.
+    op = in_progress()
+    n = len(unmerged())
+    if op and n:
+        return {"ok": True, "op": op, "conflicts": n}
+    fail(p, default)
+
+
+def unmerged():
+    return [l for l in git("diff", "--name-only", "--diff-filter=U", check=False).splitlines() if l]
 
 
 def push():
@@ -535,10 +558,10 @@ def branch_merge(body):
         raise RuntimeError("A %s is already in progress: finish or abort it first" % busy)
     p = run("merge", "--no-edit", ref(body.get("name")))
     if p.returncode != 0:
-        if in_progress():           # only undo what this call started
+        if in_progress() and not unmerged():    # stopped for another reason: undo what this call started
             run("merge", "--abort")
             fail(p, "Merge failed (aborted, nothing changed)")
-        fail(p, "Merge failed")
+        return conflict_result(p, "Merge failed")
     return {"ok": True}
 
 
@@ -548,10 +571,119 @@ def branch_rebase(body):
         raise RuntimeError("A %s is already in progress: finish or abort it first" % busy)
     p = run("rebase", ref(body.get("name")))
     if p.returncode != 0:
-        if in_progress():
+        if in_progress() and not unmerged():
             run("rebase", "--abort")
             fail(p, "Rebase failed (aborted, nothing changed)")
-        fail(p, "Rebase failed")
+        return conflict_result(p, "Rebase failed")
+    return {"ok": True}
+
+
+OP_REF = {"merge": "MERGE_HEAD", "cherry-pick": "CHERRY_PICK_HEAD", "revert": "REVERT_HEAD"}
+
+
+def stage_text(n, path):
+    # content of one side of a conflict (1 base, 2 ours, 3 theirs); None when that side has no such file
+    p = subprocess.run(["git", "-C", STATE["repo"], "show", ":%d:%s" % (n, path)], capture_output=True)
+    if p.returncode != 0:
+        return None
+    return p.stdout
+
+
+def conflict_labels(op):
+    cur = git("branch", "--show-current", check=False).strip() or "HEAD"
+    if op == "rebase":
+        return "Base branch", "Your commit being applied"
+    other = OP_REF.get(op)
+    name = ""
+    if other:
+        name = git("name-rev", "--name-only", "--refs=refs/heads/*", "--refs=refs/remotes/*", other, check=False).strip().split("~")[0].split("^")[0]
+        if not name or name == "undefined":
+            name = git("rev-parse", "--short", other, check=False).strip()
+    return cur, name or "Incoming"
+
+
+def checked_path(path):
+    # only a path that is really in conflict may be read or written
+    if not path or path not in [c for c in unmerged()]:
+        raise ValueError("That file is not in conflict")
+    full = os.path.realpath(os.path.join(STATE["repo"], path))
+    if not full.startswith(os.path.realpath(STATE["repo"]) + os.sep):
+        raise ValueError("Invalid path")
+    return full
+
+
+def get_conflict(q):
+    path = q.get("path")
+    full = checked_path(path)
+    op = in_progress()
+    ours, theirs = conflict_labels(op)
+    sides = {n: stage_text(n, path) for n in (1, 2, 3)}
+    if any(v is not None and b"\0" in v[:8000] for v in sides.values()):
+        return {"path": path, "ours": ours, "theirs": theirs, "binary": True,
+                "has": {"ours": sides[2] is not None, "theirs": sides[3] is not None}}
+    try:
+        with open(full, encoding="utf-8", errors="replace", newline="") as f:
+            text = f.read()
+    except OSError:
+        text = ""
+    return {"path": path, "ours": ours, "theirs": theirs, "binary": False, "text": text,
+            "has": {"ours": sides[2] is not None, "theirs": sides[3] is not None}}
+
+
+def conflict_save(body):
+    path = body.get("path")
+    full = checked_path(path)
+    text = body.get("text")
+    if not isinstance(text, str):
+        raise ValueError("Missing content")
+    with open(full, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
+    p = run("add", "--", path)
+    if p.returncode != 0:
+        fail(p, "Could not stage the file")
+    return {"ok": True, "left": len(unmerged())}
+
+
+def conflict_take(body):
+    # whole file from one side; when that side deleted it, the file is removed
+    path, side = body.get("path"), body.get("side")
+    checked_path(path)
+    if side not in ("ours", "theirs"):
+        raise ValueError("Invalid side")
+    if stage_text(2 if side == "ours" else 3, path) is None:
+        p = run("rm", "--quiet", "--", path)
+    else:
+        p = run("checkout", "--" + side, "--", path)
+        if p.returncode == 0:
+            p = run("add", "--", path)
+    if p.returncode != 0:
+        fail(p, "Could not resolve the file")
+    return {"ok": True, "left": len(unmerged())}
+
+
+def op_continue(body):
+    op = in_progress()
+    if not op:
+        raise RuntimeError("Nothing is in progress")
+    left = unmerged()
+    if left:
+        raise RuntimeError("%d file%s still in conflict" % (len(left), "" if len(left) == 1 else "s"))
+    if op == "merge":
+        p = run("-c", "core.editor=true", "commit", "--no-edit")
+    else:
+        p = run("-c", "core.editor=true", op, "--continue")
+    if p.returncode != 0:
+        return conflict_result(p, "Could not continue the %s" % op)
+    return {"ok": True}
+
+
+def op_abort(body):
+    op = in_progress()
+    if not op:
+        raise RuntimeError("Nothing is in progress")
+    p = run(op, "--abort")
+    if p.returncode != 0:
+        fail(p, "Could not abort the %s" % op)
     return {"ok": True}
 
 
@@ -806,6 +938,7 @@ REPO_GET = {
     "/api/graph": lambda p: get_graph(p.get("ref")),
     "/api/commit": lambda p: get_commit(p.get("sha")),
     "/api/diff": lambda p: {"text": get_diff(p)},
+    "/api/conflict": lambda p: get_conflict(p),
 }
 REPO_POST = {
     "/api/checkout": lambda p: checkout(p),
@@ -821,6 +954,10 @@ REPO_POST = {
     "/api/branch-delete": lambda p: branch_delete(p),
     "/api/worktree-add": lambda p: worktree_add(p),
     "/api/worktree-remove": lambda p: worktree_remove(p),
+    "/api/conflict-save": lambda p: conflict_save(p),
+    "/api/conflict-take": lambda p: conflict_take(p),
+    "/api/op-continue": lambda p: op_continue(p),
+    "/api/op-abort": lambda p: op_abort(p),
     "/api/stage": lambda p: stage(p),
     "/api/unstage": lambda p: unstage(p),
     "/api/discard-all": lambda p: discard_all(p),
