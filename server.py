@@ -711,6 +711,22 @@ def branch_push(body):
     return {"ok": True}
 
 
+def branch_pull(body):
+    # current branch: a normal pull; another local branch: fast-forward it from its upstream without checking it out
+    name = ref(body.get("name"))
+    if name == git("branch", "--show-current", check=False).strip():
+        return pull()
+    up = git("rev-parse", "--abbrev-ref", "--symbolic-full-name", name + "@{u}", check=False).strip()
+    remote = git("config", "--get", "branch.%s.remote" % name, check=False).strip()
+    merge = git("config", "--get", "branch.%s.merge" % name, check=False).strip()
+    if not up or not remote or remote == "." or not merge.startswith("refs/heads/"):
+        raise RuntimeError("%s has no upstream branch to pull from" % name)
+    p = run("fetch", remote, "%s:refs/heads/%s" % (merge, name))
+    if p.returncode != 0:
+        fail(p, "Cannot fast-forward %s (it has local commits: check it out and pull)" % name)
+    return {"ok": True}
+
+
 def branch_delete(body):
     # items: [{name, remote}]; local ones with `git branch -d/-D`, remote ones with `git push <remote> --delete`
     items = body.get("items")
@@ -953,6 +969,7 @@ REPO_POST = {
     "/api/branch-rebase": lambda p: branch_rebase(p),
     "/api/branch-rename": lambda p: branch_rename(p),
     "/api/branch-push": lambda p: branch_push(p),
+    "/api/branch-pull": lambda p: branch_pull(p),
     "/api/branch-delete": lambda p: branch_delete(p),
     "/api/worktree-add": lambda p: worktree_add(p),
     "/api/worktree-remove": lambda p: worktree_remove(p),

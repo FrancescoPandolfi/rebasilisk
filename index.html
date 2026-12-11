@@ -1769,6 +1769,7 @@ document.addEventListener("keydown", e => {
     merge: '<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 7v10M8 5c6 0 8 3 8 5"/>',
     rebase: '<path d="M12 4v16M6 10l6-6 6 6"/>',
     push: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    pull: '<path d="M12 5v14M6 13l6 6 6-6"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>',
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
     tree: '<rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M6.5 10v4a3 3 0 0 0 3 3H14"/>',
@@ -1858,6 +1859,7 @@ document.addEventListener("keydown", e => {
         if (await dialog({title: "Rebase " + curName + "?", body: "Onto " + b.name + ". This rewrites the commits of " + curName + "; with conflicts you resolve them in the conflict editor, or abort the rebase.", ok: "Rebase", danger: true})) op("/api/branch-rebase", {name: b.name}, "Rebased onto " + b.name);
       }},
       {sep: 1},
+      !b.remote && b.behind ? {ic: "pull", t: "Pull (" + b.behind + " behind)", f: () => op("/api/branch-pull", {name: b.name}, "Pulled " + b.name)} : null,
       b.remote ? null : {ic: "push", t: "Push", f: () => op("/api/branch-push", {name: b.name}, "Pushed " + b.name)},
       b.remote ? null : {ic: "edit", t: "Rename...", f: async () => {
         const n = await dialog({title: "Rename branch", body: b.name, input: 1, value: b.name, ok: "Rename"});
