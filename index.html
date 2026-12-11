@@ -255,6 +255,9 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 .tnode.current.active { background:var(--accent-soft); }
 .tnode.current .lname { font-weight:700; }
 .tnode.remote .lname { color:var(--muted); }
+.ab { margin-left:auto; display:flex; gap:6px; flex:none; font-size:11px; font-weight:600; font-variant-numeric:tabular-nums; }
+.check + .ab { margin-left:6px; }
+.ab-a { color:var(--green); } .ab-b { color:var(--amber); }
 .lname { overflow:hidden; text-overflow:ellipsis; min-width:0; }
 .bdot { width:14px; height:14px; flex:none; color:var(--muted); }
 .bdot svg { display:block; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
@@ -863,7 +866,12 @@ const BI = {
 function leafRow(b, label, pad) {
   const cls = ["tnode", "leaf", b.current ? "current" : "", b.remote ? "remote" : "", state.selB.has(b.name) || state.focusBranch === b.name ? "active" : ""].join(" ");
   return `<div class="${cls}" data-name="${esc(b.name)}" data-remote="${b.remote ? 1 : 0}" style="padding-left:${pad}px"
-    title="${esc(b.sha)} · ${esc(b.subject)}  (double-click to check out)"><span class="bdot">${b.current ? BI.home : b.remote ? BI.remote : BI.branch}</span><span class="lname">${esc(label)}</span>${b.current ? '<span class="check">✓</span>' : ""}</div>`;
+    title="${esc(b.sha)} · ${esc(b.subject)}  (double-click to check out)"><span class="bdot">${b.current ? BI.home : b.remote ? BI.remote : BI.branch}</span><span class="lname">${esc(label)}</span>${b.current ? '<span class="check">✓</span>' : ""}${abHTML(b)}</div>`;
+}
+// commits ahead (push) and behind (pull) of the upstream, local branches only
+function abHTML(b) {
+  if (b.remote || (!b.ahead && !b.behind)) return "";
+  return `<span class="ab">${b.ahead ? `<span class="ab-a" data-tip="${b.ahead} to push">${b.ahead}\u2191</span>` : ""}${b.behind ? `<span class="ab-b" data-tip="${b.behind} to pull">${b.behind}\u2193</span>` : ""}</span>`;
 }
 
 /* resize the table columns from the header handles */

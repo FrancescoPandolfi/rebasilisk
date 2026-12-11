@@ -105,14 +105,16 @@ def get_state():
 
 def get_branches():
     out = git("for-each-ref",
-              "--format=%(HEAD)|%(refname)|%(refname:short)|%(objectname:short)|%(committerdate:short)|%(subject)",
+              "--format=%(HEAD)|%(refname)|%(refname:short)|%(objectname:short)|%(committerdate:short)|%(upstream:track)|%(subject)",
               "refs/heads", "refs/remotes", check=False)
     res = []
     for line in out.splitlines():
-        head, full, short, sha, date, subject = line.split("|", 5)
+        head, full, short, sha, date, track, subject = line.split("|", 6)
         if full.endswith("/HEAD"):
             continue
+        ah, be = re.search(r"ahead (\d+)", track), re.search(r"behind (\d+)", track)
         res.append({"name": short, "full": full, "current": head == "*",
+                    "ahead": int(ah.group(1)) if ah else 0, "behind": int(be.group(1)) if be else 0,
                     "remote": full.startswith("refs/remotes/"),
                     "sha": sha, "date": date, "subject": subject})
     return res
