@@ -1965,7 +1965,12 @@ $("#railTheme").onclick = () => {
   try { localStorage.setItem("theme", light ? "light" : "dark"); } catch (e) {}
 };
 $("#fetchBtn").onclick = () => runOp("/api/fetch", "Fetching…", "Fetch complete");
-$("#pullBtn").onclick = () => runOp("/api/pull", "Pulling…", "Pull complete");
+$("#pullBtn").onclick = async () => {
+  await runOp("/api/pull", "Pulling…", "Pull complete");
+  // go back to the selected branch, now at its updated tip
+  const name = state.focusBranch || (state.selB.size === 1 ? [...state.selB][0] : null);
+  if (name && state.branches.some(b => b.name === name)) focusBranch({dataset: {name}});
+};
 $("#pushBtn").onclick = () => runOp("/api/push", "Pushing…", "Push complete");
 
 const OPNAME = {merge: "Merge", rebase: "Rebase", "cherry-pick": "Cherry-pick", revert: "Revert"};
