@@ -591,17 +591,32 @@ def stage_text(n, path):
     return p.stdout
 
 
+def short_name(rev):
+    # nearest branch name of a commit, or its short hash
+    name = git("name-rev", "--name-only", "--refs=refs/heads/*", "--refs=refs/remotes/*", rev, check=False).strip().split("~")[0].split("^")[0]
+    if name.startswith("remotes/"):
+        name = name[8:]
+    return "" if not name or name == "undefined" else name
+
+
 def conflict_labels(op):
-    cur = git("branch", "--show-current", check=False).strip() or "HEAD"
+    # (ours name, ours sha, theirs name, theirs sha); in a rebase "ours" is the branch being rebased onto
+    sha = lambda r: git("rev-parse", "--short", r, check=False).strip()
+    ours_sha = sha("HEAD")
     if op == "rebase":
-        return "Base branch", "Your commit being applied"
+        ours = short_name("HEAD") or "HEAD"
+        theirs = ""
+        for d in ("rebase-merge", "rebase-apply"):
+            path = git("rev-parse", "--git-path", d + "/head-name", check=False).strip()
+            full = path if os.path.isabs(path) else os.path.join(STATE["repo"], path)
+            if os.path.exists(full):
+                with open(full, encoding="utf-8", errors="replace") as f:
+                    theirs = f.read().strip().replace("refs/heads/", "")
+                break
+        return ours, ours_sha, theirs or "your commit", sha("REBASE_HEAD")
+    cur = git("branch", "--show-current", check=False).strip() or "HEAD"
     other = OP_REF.get(op)
-    name = ""
-    if other:
-        name = git("name-rev", "--name-only", "--refs=refs/heads/*", "--refs=refs/remotes/*", other, check=False).strip().split("~")[0].split("^")[0]
-        if not name or name == "undefined":
-            name = git("rev-parse", "--short", other, check=False).strip()
-    return cur, name or "Incoming"
+    return cur, ours_sha, (short_name(other) or sha(other)) if other else "Incoming", sha(other) if other else ""
 
 
 def checked_path(path):
@@ -618,17 +633,17 @@ def get_conflict(q):
     path = q.get("path")
     full = checked_path(path)
     op = in_progress()
-    ours, theirs = conflict_labels(op)
+    ours, ours_sha, theirs, theirs_sha = conflict_labels(op)
     sides = {n: stage_text(n, path) for n in (1, 2, 3)}
     if any(v is not None and b"\0" in v[:8000] for v in sides.values()):
-        return {"path": path, "ours": ours, "theirs": theirs, "binary": True,
+        return {"path": path, "ours": ours, "theirs": theirs, "ours_sha": ours_sha, "theirs_sha": theirs_sha, "binary": True,
                 "has": {"ours": sides[2] is not None, "theirs": sides[3] is not None}}
     try:
         with open(full, encoding="utf-8", errors="replace", newline="") as f:
             text = f.read()
     except OSError:
         text = ""
-    return {"path": path, "ours": ours, "theirs": theirs, "binary": False, "text": text,
+    return {"path": path, "ours": ours, "theirs": theirs, "ours_sha": ours_sha, "theirs_sha": theirs_sha, "binary": False, "text": text,
             "has": {"ours": sides[2] is not None, "theirs": sides[3] is not None}}
 
 

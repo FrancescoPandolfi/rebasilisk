@@ -467,26 +467,55 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 #ced .ce-bar .ce-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
 #ced .ce-left { color:var(--wip-fg); font-size:11.5px; }
 #ced .ce-left.ok { color:var(--green); }
-#ced .ce-cmp { flex:1 1 0; min-height:0; overflow:auto; font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; }
-#ced .ce-cols { position:sticky; top:0; z-index:1; display:grid; grid-template-columns:1fr 1fr; background:var(--panel2); border-bottom:1px solid var(--line); font:600 11px/1 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif; color:var(--muted); }
-#ced .ce-cols div { padding:9px 12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-#ced .ce-cols div + div, #ced .cs > .cc + .cc { border-left:1px solid var(--line); }
+#ced .ce-bar .ce-warn { flex:none; display:flex; color:var(--wip-fg); }
+#ced .ce-bar .ce-cnt { color:var(--muted); font-weight:400; margin-left:6px; }
+#ced .ce-cmp { flex:1 1 55%; min-height:0; overflow:auto; font:12px/18px ui-monospace,SFMono-Regular,Menlo,monospace; }
+#ced .ce-cols { position:sticky; top:0; z-index:2; display:grid; grid-template-columns:1fr 1fr; background:var(--panel2); border-bottom:1px solid var(--line); font:12px/1.2 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif; }
+#ced .ce-cols > div { display:flex; align-items:center; gap:8px; padding:7px 10px; min-width:0; }
+#ced .ce-cols > div + div, #ced .cs > .cc + .cc { border-left:1px solid var(--line); }
+#ced .ce-cols input, #ced .cg input { margin:0; accent-color:var(--accent); cursor:pointer; }
+#ced .lt { flex:none; width:20px; height:20px; display:grid; place-items:center; border:1.5px solid; border-radius:5px; font-weight:700; font-size:11px; }
+#ced .lt.a, #ced .ct i.a { color:var(--accent-fg); border-color:var(--accent); } #ced .lt.b, #ced .ct i.b { color:var(--amber); border-color:var(--amber); }
+#ced .ct { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text2); }
+#ced .ct i { font-style:italic; font-weight:700; border:0; }
 #ced .cs { display:grid; grid-template-columns:1fr 1fr; }
-#ced .cc { min-width:0; padding:0 12px; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--body); }
+#ced .cc { min-width:0; display:grid; grid-template-columns:22px minmax(0,1fr); }
+#ced .cg { padding-top:2px; text-align:center; }
+#ced .l { display:flex; min-width:0; }
+#ced .l .ln-n { flex:none; width:42px; padding-right:10px; text-align:right; color:var(--faint); user-select:none; background:var(--gutter); }
+#ced .l .ln-c { flex:1; min-width:0; padding-left:8px; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--body); }
+#ced .cc .cl { min-width:0; }
 #ced .cs.conf { margin:6px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
-#ced .cs.conf .cc { padding:6px 12px 8px; }
-#ced .cc.o { background:color-mix(in srgb, var(--blue) 10%, var(--panel)); }
-#ced .cc.t { background:color-mix(in srgb, var(--purple) 10%, var(--panel)); }
-#ced .cc.o.pick { background:color-mix(in srgb, var(--blue) 24%, var(--panel)); box-shadow:inset 3px 0 var(--blue); }
-#ced .cc.t.pick { background:color-mix(in srgb, var(--purple) 24%, var(--panel)); box-shadow:inset 3px 0 var(--purple); }
-#ced .cpick { display:flex; align-items:center; gap:7px; margin-bottom:4px; font:600 11px/1.2 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif; color:var(--text); cursor:pointer; }
-#ced .cpick input { margin:0; accent-color:var(--accent); }
+#ced .cs.conf.cur { border-top-color:var(--line-strong); border-bottom-color:var(--line-strong); }
+#ced .cc.sa { background:color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+#ced .cc.sb { background:color-mix(in srgb, var(--amber) 12%, var(--panel)); }
+#ced .cc.sa.pick { background:color-mix(in srgb, var(--accent) 28%, var(--panel)); }
+#ced .cc.sb.pick { background:color-mix(in srgb, var(--amber) 28%, var(--panel)); }
+#ced .cc.sa .l .ln-n, #ced .cc.sb .l .ln-n { background:transparent; }
 #ced .cmt { color:var(--faint); font-style:italic; }
 #ced .cs-gap { grid-column:1 / -1; width:100%; padding:3px 12px; color:var(--muted); font:11px/1.4 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif; background:var(--hunkbg); border:0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); text-align:left; cursor:pointer; }
 #ced .cs-gap:hover { color:var(--text); }
-#ced .ce-out { flex:1 1 0; min-height:0; display:flex; flex-direction:column; border-top:1px solid var(--line-strong); }
-#ced .ce-oh { flex:none; padding:7px 12px; font-size:11px; font-weight:600; color:var(--muted); background:var(--panel2); }
-#ced .ce-ta { flex:1; min-height:0; resize:none; border:0; outline:0; padding:8px 12px; background:var(--canvas); color:var(--text); font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; tab-size:4; white-space:pre; overflow:auto; }
+#ced .ce-out { flex:1 1 45%; min-height:0; display:flex; flex-direction:column; border-top:1px solid var(--line-strong); }
+#ced .ce-oh { flex:none; display:flex; align-items:center; gap:8px; padding:5px 12px; background:var(--panel2); border-bottom:1px solid var(--line); }
+#ced .ce-oh h4 { margin:0; font-size:13px; font-weight:600; }
+#ced .ce-oh .ce-sp2 { flex:1; }
+#ced .ce-oh .ci { color:var(--accent-fg); font-size:11.5px; }
+#ced .ce-oh .btn { height:24px; padding:0 8px; }
+#ced .ce-ow { position:relative; flex:1; min-height:0; background:var(--canvas); font:12px/18px ui-monospace,SFMono-Regular,Menlo,monospace; overflow:hidden; }
+#ced .ce-og { position:absolute; left:0; top:0; bottom:0; width:66px; overflow:hidden; background:var(--gutter); }
+#ced .ce-ol { position:absolute; left:66px; right:0; top:0; bottom:0; overflow:hidden; pointer-events:none; }
+#ced .ce-ol > div { display:block; min-width:100%; width:max-content; }
+#ced .og-l { display:flex; height:18px; }
+#ced .og-l .tg { flex:none; width:22px; text-align:center; font:700 10px/18px -apple-system,BlinkMacSystemFont,"Inter",sans-serif; }
+#ced .og-l .og-n { flex:1; padding-right:10px; text-align:right; color:var(--faint); }
+#ced .ol-l { height:18px; padding:0 12px; white-space:pre; color:var(--body); }
+#ced .og-l.sa, #ced .ol-l.sa { background:color-mix(in srgb, var(--accent) 24%, var(--canvas)); } #ced .og-l.sa .tg { color:var(--accent-fg); }
+#ced .og-l.sb, #ced .ol-l.sb { background:color-mix(in srgb, var(--amber) 24%, var(--canvas)); } #ced .og-l.sb .tg { color:var(--amber); }
+#ced .og-l.u, #ced .ol-l.u { background:color-mix(in srgb, var(--red) 20%, var(--canvas)); }
+#ced .ce-ta { position:absolute; left:66px; right:0; top:0; bottom:0; width:calc(100% - 66px); height:100%; margin:0; padding:0 12px; resize:none; border:0; outline:0; background:transparent; color:transparent; caret-color:var(--text); font:inherit; white-space:pre; overflow:auto; tab-size:4; }
+#ced .ce-ta::selection { background:var(--accent-soft); }
+#ced .ln-c .k, #ced .ol-l .k { color:var(--hl-kw); } #ced .ln-c .s, #ced .ol-l .s { color:var(--hl-str); } #ced .ln-c .n, #ced .ol-l .n { color:var(--hl-num); }
+#ced .ln-c .c, #ced .ol-l .c { color:var(--hl-com); font-style:italic; } #ced .ln-c .f, #ced .ol-l .f { color:var(--hl-fn); } #ced .ln-c .t, #ced .ol-l .t { color:var(--hl-ty); }
 #ced .ce-choice { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:24px; text-align:center; color:var(--muted); background-image:radial-gradient(circle, #ffffff12 1px, transparent 1.2px); background-size:14px 14px; }
 :root[data-theme="light"] #ced .ce-choice { background-image:radial-gradient(circle, #00000018 1px, transparent 1.2px); }
 #ced .ce-choice .row { display:flex; gap:8px; }
@@ -2078,7 +2107,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) poll
 /* ---------- merge / rebase conflicts: status bar and the conflict editor ---------- */
 (function () {
   const bar = $("#opbar");
-  const ed = {open: false, files: [], cur: null, data: null, segs: [], manual: false, wide: new Set()};
+  const ed = {open: false, files: [], cur: null, data: null, segs: [], confIdx: [], ci: 0, src: null, manual: false, wide: new Set()};
   const ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><path d="M12 9v4M12 17h.01M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>';
   const status = () => state.status || {conflicts: [], op: ""};
 
@@ -2125,10 +2154,10 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) poll
 
   /* ----- parsing and building the result ----- */
   function parse(text) {
-    // text with conflict markers -> [{t:"c", lines}, {t:"x", o, b, t2, head, tail}]
+    // text with conflict markers -> [{t:"c", lines}, {t:"x", o, base, th, head, mid, tail, order}]
     const segs = []; let common = [], cur = null, mode = "";
     for (const ln of text.split("\n")) {
-      if (!cur && ln.startsWith("<<<<<<<")) { segs.push({t: "c", lines: common}); common = []; cur = {t: "x", o: [], base: [], th: [], head: ln, tail: "", pick: {o: false, t: false}}; mode = "o"; }
+      if (!cur && ln.startsWith("<<<<<<<")) { segs.push({t: "c", lines: common}); common = []; cur = {t: "x", o: [], base: [], th: [], head: ln, mid: "=======", tail: "", order: []}; mode = "o"; }
       else if (cur && mode === "o" && ln.startsWith("|||||||")) mode = "base";
       else if (cur && mode !== "th" && ln.startsWith("=======")) { cur.mid = ln; mode = "th"; }
       else if (cur && mode === "th" && ln.startsWith(">>>>>>>")) { cur.tail = ln; segs.push(cur); cur = null; mode = ""; }
@@ -2137,17 +2166,26 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) poll
     }
     if (cur) common = [cur.head, ...cur.o, ...cur.base, ...cur.th];    // unterminated marker: keep as plain text
     segs.push({t: "c", lines: common});
+    // the last common block ends with the file's final newline: that is not a line
+    const last = segs[segs.length - 1];
+    last.eof = last.lines.length && last.lines[last.lines.length - 1] === "";
     return segs;
   }
 
+  const has = (g, side) => g.order.includes(side);
+  function setPick(g, side, on) { g.order = g.order.filter(x => x !== side); if (on) g.order.push(side); }
+
   function build() {
-    const out = [];
-    for (const g of ed.segs) {
-      if (g.t === "c") { out.push(...g.lines); continue; }
-      if (!g.pick.o && !g.pick.t) { out.push(g.head, ...g.o, g.mid, ...g.th, g.tail); continue; }   // unresolved: keep the markers
-      if (g.pick.o) out.push(...g.o);
-      if (g.pick.t) out.push(...g.th);
-    }
+    // result text from the ticked sides (in the order they were ticked); also fills ed.src (A / B / unresolved per line)
+    const out = [], src = [];
+    const add = (arr, k) => { for (const l of arr) { out.push(l); src.push(k); } };
+    ed.segs.forEach(g => {
+      if (g.t === "c") return add(g.lines, "");
+      g.at = out.length;
+      if (!g.order.length) return add([g.head, ...g.o, g.mid, ...g.th, g.tail], "u");   // unresolved: keep the markers
+      for (const side of g.order) add(side === "o" ? g.o : g.th, side === "o" ? "sa" : "sb");
+    });
+    ed.src = src;
     return out.join("\n");
   }
 
@@ -2155,31 +2193,71 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) poll
   const conflictCount = () => Math.floor(markers(($("#ceOut") || {value: ""}).value) / 2);
 
   /* ----- drawing ----- */
-  function cell(g, i, side) {
-    const lines = side === "o" ? g.o : g.th, who = side === "o" ? ed.data.ours : ed.data.theirs;
-    const on = side === "o" ? g.pick.o : g.pick.t;
-    return `<div class="cc ${side === "o" ? "o" : "t"}${on ? " pick" : ""}"><label class="cpick"><input type="checkbox" data-pick="${i}:${side}"${on ? " checked" : ""}>${esc(who)}</label>${lines.length ? esc(lines.join("\n")) : '<span class="cmt">(empty)</span>'}</div>`;
-  }
-
   function drawCompare() {
-    let html = `<div class="ce-cols"><div>Ours: ${esc(ed.data.ours)}</div><div>Theirs: ${esc(ed.data.theirs)}</div></div>`;
+    const d = ed.data, hs = hlStyle(ed.cur);
+    const lines = (arr, n0) => arr.map((ln, k) => `<div class="l"><span class="ln-n">${n0 + k}</span><span class="ln-c">${hlCode(ln, hs)}</span></div>`).join("");
+    const confs = ed.segs.filter(g => g.t === "x");
+    const allOn = side => confs.length && confs.every(g => has(g, side));
+    let html = `<div class="ce-cols"><div><input type="checkbox" data-pickall="o" title="Take every conflict from A"${allOn("o") ? " checked" : ""}><span class="lt a">A</span><span class="ct">Commit ${esc(d.ours_sha)} on <i class="a">${esc(d.ours)}</i></span></div><div><input type="checkbox" data-pickall="t" title="Take every conflict from B"${allOn("t") ? " checked" : ""}><span class="lt b">B</span><span class="ct">Commit ${esc(d.theirs_sha)} on <i class="b">${esc(d.theirs)}</i></span></div></div>`;
+    let nl = 1, nr = 1;
+    const cell = (arr, n0) => `<div class="cc"><div class="cg"></div><div class="cl">${lines(arr, n0)}</div></div>`;
     ed.segs.forEach((g, i) => {
-      if (g.t === "x") { html += `<div class="cs conf" data-seg="${i}">${cell(g, i, "o")}${cell(g, i, "t")}</div>`; return; }
-      const L = g.lines, long = L.length > 10 && !ed.wide.has(i);
-      const pair = txt => `<div class="cs"><div class="cc">${esc(txt)}</div><div class="cc">${esc(txt)}</div></div>`;
-      if (!long) { if (L.join("").length || L.length > 1) html += pair(L.join("\n")); return; }
-      html += pair(L.slice(0, 3).join("\n")) + `<button class="cs-gap" data-wide="${i}">${L.length - 6} unchanged lines (click to show)</button>` + pair(L.slice(-3).join("\n"));
+      if (g.t === "x") {
+        const mk = (side, cls, arr, n0) => `<div class="cc ${cls}${has(g, side) ? " pick" : ""}"><div class="cg"><input type="checkbox" data-pick="${i}:${side}"${has(g, side) ? " checked" : ""}></div><div class="cl">${arr.length ? lines(arr, n0) : '<div class="l"><span class="ln-n"></span><span class="ln-c cmt">(empty)</span></div>'}</div></div>`;
+        html += `<div class="cs conf${ed.confIdx[ed.ci] === i ? " cur" : ""}" data-seg="${i}">${mk("o", "sa", g.o, nl)}${mk("t", "sb", g.th, nr)}</div>`;
+        nl += g.o.length; nr += g.th.length; return;
+      }
+      const L = g.eof ? g.lines.slice(0, -1) : g.lines;
+      const pair = (arr, a, b) => `<div class="cs">${cell(arr, a)}${cell(arr, b)}</div>`;
+      if (L.length > 10 && !ed.wide.has(i)) {
+        html += pair(L.slice(0, 3), nl, nr) + `<button class="cs-gap" data-wide="${i}">${L.length - 6} unchanged lines (click to show)</button>` + pair(L.slice(-3), nl + L.length - 3, nr + L.length - 3);
+      } else if (L.length) html += pair(L, nl, nr);
+      nl += L.length; nr += L.length;
     });
     $("#ceCmp").innerHTML = html;
+  }
+
+  function drawOutput() {
+    // the textarea is transparent; the colored, highlighted lines and the gutter are drawn under it
+    const ta = $("#ceOut"), lines = ta.value.split("\n"), hs = hlStyle(ed.cur), big = lines.length > 4000;
+    let gut = "", code = "", inU = false;
+    lines.forEach((ln, i) => {
+      let k = ed.manual ? "" : (ed.src && ed.src[i]) || "";
+      if (ln.startsWith("<<<<<<< ")) inU = true;
+      if (inU) k = "u";
+      if (ln.startsWith(">>>>>>> ")) inU = false;
+      gut += `<div class="og-l ${k}"><span class="tg">${k === "sa" ? "A" : k === "sb" ? "B" : ""}</span><span class="og-n">${i + 1}</span></div>`;
+      code += `<div class="ol-l ${k}">${big ? esc(ln) : hlCode(ln, hs)}</div>`;
+    });
+    $("#ceOg").firstChild.innerHTML = gut;
+    $("#ceOl").firstChild.innerHTML = code;
+    syncOut();
+  }
+
+  function syncOut() {
+    const ta = $("#ceOut"); if (!ta) return;
+    $("#ceOg").firstChild.style.transform = `translateY(${-ta.scrollTop}px)`;
+    $("#ceOl").firstChild.style.transform = `translate(${-ta.scrollLeft}px, ${-ta.scrollTop}px)`;
+  }
+
+  function refreshAll2() {
+    // after a change of the ticks: redraw both panes and rebuild the result
+    const top = $("#ceCmp").scrollTop;
+    ed.manual = false;
+    $("#ceOut").value = build();
+    drawCompare(); $("#ceCmp").scrollTop = top;
+    drawOutput(); status2();
   }
 
   function status2() {
     const left = conflictCount();
     const el = $("#ceLeft"), save = $("#ceSave");
     if (!el) return;
-    el.textContent = left ? `${left} conflict${left === 1 ? "" : "s"} left in the result` : "No conflicts left";
+    el.textContent = left ? `${left} left` : "All resolved";
     el.classList.toggle("ok", !left);
     save.disabled = left > 0;
+    const n = ed.confIdx.length, ci = $("#ceCi");
+    if (ci) ci.textContent = n ? `conflict ${ed.ci + 1} of ${n}` : "no conflicts";
   }
 
   function drawFiles() {
@@ -2206,13 +2284,15 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) poll
       return;
     }
     ed.segs = parse(d.text);
-    main.innerHTML = `<div class="ce-bar"><span class="ce-name">${esc(path)}</span><span class="ce-left" id="ceLeft"></span><button class="btn" data-nav="-1" title="Previous conflict">Prev</button><button class="btn" data-nav="1" title="Next conflict">Next</button><button class="btn" data-take="ours" title="Use the whole file from ${esc(d.ours)}">All ours</button><button class="btn" data-take="theirs" title="Use the whole file from ${esc(d.theirs)}">All theirs</button><button class="btn primary" id="ceSave" disabled>Save and stage</button></div>
+    ed.confIdx = ed.segs.map((g, i) => g.t === "x" ? i : -1).filter(i => i >= 0); ed.ci = 0;
+    const nc = ed.confIdx.length;
+    main.innerHTML = `<div class="ce-bar"><span class="ce-warn">${ICO}</span><span class="ce-name">${esc(path)}<span class="ce-cnt">(${nc} conflict${nc === 1 ? "" : "s"})</span></span><span class="ce-left" id="ceLeft"></span><button class="btn primary" id="ceSave" disabled>Save and stage</button></div>
       <div class="ce-cmp" id="ceCmp"></div>
-      <div class="ce-out"><div class="ce-oh">Result (editable)</div><textarea class="ce-ta" id="ceOut" spellcheck="false"></textarea></div>`;
-    drawCompare();
+      <div class="ce-out"><div class="ce-oh"><h4>Output</h4><span class="ce-sp2"></span><span class="ci" id="ceCi"></span><button class="btn" data-nav="-1" title="Previous conflict" aria-label="Previous conflict"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><button class="btn" data-nav="1" title="Next conflict" aria-label="Next conflict"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><button class="btn" id="ceReset" title="Untick every conflict and rebuild the result">Reset</button></div>
+        <div class="ce-ow"><div class="ce-og" id="ceOg"><div></div></div><div class="ce-ol" id="ceOl"><div></div></div><textarea class="ce-ta" id="ceOut" spellcheck="false" wrap="off"></textarea></div></div>`;
+    $("#ceOut").addEventListener("scroll", syncOut);
     $("#ceOut").value = build();
-    status2();
-    const first = $("#ceCmp .cs.conf"); if (first) first.scrollIntoView({block: "nearest"});
+    drawCompare(); drawOutput(); status2();
   }
 
   function pickFile(next) {
@@ -2244,12 +2324,15 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) poll
   }
 
   function navigate(dir) {
-    const all = [...document.querySelectorAll("#ceCmp .cs.conf")];
-    if (!all.length) return;
-    const top = $("#ceCmp").getBoundingClientRect().top;
-    const pos = el => el.getBoundingClientRect().top - top;
-    const target = dir > 0 ? all.find(el => pos(el) > 60) || all[0] : [...all].reverse().find(el => pos(el) < 0) || all[all.length - 1];
-    target.scrollIntoView({block: "center", behavior: "smooth"});
+    const n = ed.confIdx.length;
+    if (!n) return;
+    ed.ci = (ed.ci + dir + n) % n;
+    const si = ed.confIdx[ed.ci], g = ed.segs[si];
+    document.querySelectorAll("#ceCmp .cs.conf").forEach(x => x.classList.toggle("cur", +x.dataset.seg === si));
+    const el = document.querySelector(`#ceCmp .cs.conf[data-seg="${si}"]`);
+    if (el) el.scrollIntoView({block: "center", behavior: "smooth"});
+    if (!ed.manual && g.at != null) $("#ceOut").scrollTop = Math.max(0, g.at * 18 - 54);
+    status2();
   }
 
   function close() {
@@ -2285,15 +2368,27 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) poll
         const wd = t.closest("[data-wide]"); if (wd) { ed.wide.add(+wd.dataset.wide); const top = $("#ceCmp").scrollTop; drawCompare(); $("#ceCmp").scrollTop = top; return; }
         const f = t.closest("[data-f]"); if (f && !t.closest("input")) { if (f.dataset.f !== ed.cur) loadFile(f.dataset.f); }
       });
+      const confirmEdits = () => !ed.manual || dialog({title: "Replace your edits?", body: "The result was edited by hand. Changing the ticks rebuilds it and discards those edits.", ok: "Replace"});
       wrap.addEventListener("change", async e => {
-        const pk = e.target.closest("[data-pick]"); if (!pk) return;
-        const [i, side] = pk.dataset.pick.split(":"), g = ed.segs[+i];
-        if (ed.manual && !await dialog({title: "Replace your edits?", body: "The result was edited by hand. Choosing a side rebuilds it from the checkboxes and discards those edits.", ok: "Replace"})) { pk.checked = !pk.checked; return; }
-        g.pick[side] = pk.checked; ed.manual = false;
-        const top = $("#ceCmp").scrollTop; drawCompare(); $("#ceCmp").scrollTop = top;
-        $("#ceOut").value = build(); status2();
+        const pk = e.target.closest("[data-pick]"), pa = e.target.closest("[data-pickall]");
+        if (!pk && !pa) return;
+        if (!await confirmEdits()) { e.target.checked = !e.target.checked; return; }
+        if (pk) { const [i, side] = pk.dataset.pick.split(":"); setPick(ed.segs[+i], side, pk.checked); ed.ci = Math.max(0, ed.confIdx.indexOf(+i)); }
+        else ed.segs.forEach(g => { if (g.t === "x") setPick(g, pa.dataset.pickall, pa.checked); });
+        refreshAll2();
       });
-      wrap.addEventListener("input", e => { if (e.target.id === "ceOut") { ed.manual = true; status2(); } });
+      wrap.addEventListener("click", async e => {
+        if (!e.target.closest("#ceReset")) return;
+        if (!await confirmEdits()) return;
+        ed.segs.forEach(g => { if (g.t === "x") g.order = []; });
+        refreshAll2();
+      });
+      let raf = 0;
+      wrap.addEventListener("input", e => {
+        if (e.target.id !== "ceOut") return;
+        ed.manual = true; status2();
+        cancelAnimationFrame(raf); raf = requestAnimationFrame(drawOutput);
+      });
     }
     ed.files.forEach(f => { if (!list.includes(f.path)) f.done = true; });
     for (const p of list) if (!ed.files.some(f => f.path === p)) ed.files.push({path: p, done: false});
