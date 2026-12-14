@@ -485,6 +485,13 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 #ced .l .ln-n { flex:none; width:42px; padding-right:10px; text-align:right; color:var(--faint); user-select:none; background:var(--gutter); }
 #ced .l .ln-c { flex:1; min-width:0; padding-left:8px; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--body); }
 #ced .cc .cl { min-width:0; }
+#ced .li { flex:none; width:22px; display:grid; place-items:center; }
+#ced .li svg { width:14px; height:14px; display:block; }
+#ced .li.on { color:var(--green); } #ced .li.off { color:var(--red); }
+#ced .li[data-line] { cursor:pointer; } #ced .li[data-line]:hover { filter:brightness(1.35); }
+#ced .og-l { position:relative; }
+#ced .og-l .rm { display:none; position:absolute; left:0; top:0; width:22px; height:18px; padding:0; border:0; background:var(--canvas); color:var(--red); font:700 14px/18px -apple-system,BlinkMacSystemFont,sans-serif; cursor:pointer; }
+#ced .og-l:hover .rm { display:block; }
 #ced .cs.conf { margin:6px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
 #ced .cs.conf.cur { border-top-color:var(--line-strong); border-bottom-color:var(--line-strong); }
 #ced .cc.sa, #ced .cc.sb { cursor:pointer; }
@@ -2160,7 +2167,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) poll
     // text with conflict markers -> [{t:"c", lines}, {t:"x", o, base, th, head, mid, tail, order}]
     const segs = []; let common = [], cur = null, mode = "";
     for (const ln of text.split("\n")) {
-      if (!cur && ln.startsWith("<<<<<<<")) { segs.push({t: "c", lines: common}); common = []; cur = {t: "x", o: [], base: [], th: [], head: ln, mid: "=======", tail: "", order: []}; mode = "o"; }
+      if (!cur && ln.startsWith("<<<<<<<")) { segs.push({t: "c", lines: common}); common = []; cur = {t: "x", o: [], base: [], th: [], head: ln, mid: "=======", tail: "", order: [], off: {o: new Set(), t: new Set()}}; mode = "o"; }
       else if (cur && mode === "o" && ln.startsWith("|||||||")) mode = "base";
       else if (cur && mode !== "th" && ln.startsWith("=======")) { cur.mid = ln; mode = "th"; }
       else if (cur && mode === "th" && ln.startsWith(">>>>>>>")) { cur.tail = ln; segs.push(cur); cur = null; mode = ""; }
@@ -2176,19 +2183,26 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) poll
   }
 
   const has = (g, side) => g.order.includes(side);
-  function setPick(g, side, on) { g.order = g.order.filter(x => x !== side); if (on) g.order.push(side); }
+  function setPick(g, side, on) { g.order = g.order.filter(x => x !== side); if (on) g.order.push(side); g.off[side] = new Set(); }
+  const sideLines = (g, side) => side === "o" ? g.o : g.th;
+  const lineOn = (g, side, k) => has(g, side) && !g.off[side].has(k);
+  function toggleLine(g, side, k) {
+    // one line in or out of the result; touching a line of an unticked side ticks that side with only this line
+    if (!has(g, side)) { setPick(g, side, true); g.off[side] = new Set(sideLines(g, side).map((_, i) => i).filter(i => i !== k)); return; }
+    g.off[side].has(k) ? g.off[side].delete(k) : g.off[side].add(k);
+  }
 
   function build() {
     // result text from the ticked sides (in the order they were ticked); also fills ed.src (A / B / unresolved per line)
-    const out = [], src = [];
-    const add = (arr, k) => { for (const l of arr) { out.push(l); src.push(k); } };
+    const out = [], src = [], map = [];
+    const add = (arr, k, g, side) => arr.forEach((l, i) => { if (g && g.off[side].has(i)) return; out.push(l); src.push(k); map.push(g ? {g, side, k: i} : null); });
     ed.segs.forEach(g => {
       if (g.t === "c") return add(g.lines, "");
       g.at = out.length;
       if (!g.order.length) return add([g.head, ...g.o, g.mid, ...g.th, g.tail], "u");   // unresolved: keep the markers
-      for (const side of g.order) add(side === "o" ? g.o : g.th, side === "o" ? "sa" : "sb");
+      for (const side of g.order) add(sideLines(g, side), side === "o" ? "sa" : "sb", g, side);
     });
-    ed.src = src;
+    ed.src = src; ed.map = map;
     return out.join("\n");
   }
 
@@ -2200,7 +2214,13 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) poll
 
   function drawCompare() {
     const d = ed.data, hs = hlStyle(ed.cur);
-    const lines = (arr, n0) => arr.map((ln, k) => `<div class="l"><span class="ln-n">${n0 + k}</span><span class="ln-c">${hlSafe(ln, hs)}</span></div>`).join("");
+    const OK = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" style="stroke:var(--panel)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const NO = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12h9" fill="none" style="stroke:var(--panel)" stroke-width="2.4" stroke-linecap="round"/></svg>';
+    const lines = (arr, n0, i, side) => arr.map((ln, k) => {
+      const g = i == null ? null : ed.segs[i], on = g && lineOn(g, side, k);
+      const li = g ? `<span class="li ${on ? "on" : "off"}" data-line="${i}:${side}:${k}" title="${on ? "Remove this line from the result" : "Add this line to the result"}">${on ? OK : NO}</span>` : '<span class="li"></span>';
+      return `<div class="l"><span class="ln-n">${n0 + k}</span>${li}<span class="ln-c">${hlSafe(ln, hs)}</span></div>`;
+    }).join("");
     const confs = ed.segs.filter(g => g.t === "x");
     const allOn = side => confs.length && confs.every(g => has(g, side));
     let html = `<div class="ce-cols"><div><input type="checkbox" data-pickall="o" title="Take every conflict from A"${allOn("o") ? " checked" : ""}><span class="lt a">A</span><span class="ct">Commit ${esc(d.ours_sha)} on <i class="a">${esc(d.ours)}</i></span></div><div><input type="checkbox" data-pickall="t" title="Take every conflict from B"${allOn("t") ? " checked" : ""}><span class="lt b">B</span><span class="ct">Commit ${esc(d.theirs_sha)} on <i class="b">${esc(d.theirs)}</i></span></div></div>`;
@@ -2208,7 +2228,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) poll
     const cell = (arr, n0) => `<div class="cc"><div class="cg"></div><div class="cl">${lines(arr, n0)}</div></div>`;
     ed.segs.forEach((g, i) => {
       if (g.t === "x") {
-        const mk = (side, cls, arr, n0) => `<div class="cc ${cls}${has(g, side) ? " pick" : ""}"><div class="cg"><input type="checkbox" data-pick="${i}:${side}"${has(g, side) ? " checked" : ""}></div><div class="cl">${arr.length ? lines(arr, n0) : '<div class="l"><span class="ln-n"></span><span class="ln-c cmt">(empty)</span></div>'}</div></div>`;
+        const mk = (side, cls, arr, n0) => `<div class="cc ${cls}${has(g, side) ? " pick" : ""}"><div class="cg"><input type="checkbox" data-pick="${i}:${side}"${has(g, side) ? " checked" : ""}></div><div class="cl">${arr.length ? lines(arr, n0, i, side) : '<div class="l"><span class="ln-n"></span><span class="li"></span><span class="ln-c cmt">(empty)</span></div>'}</div></div>`;
         html += `<div class="cs conf${ed.confIdx[ed.ci] === i ? " cur" : ""}" data-seg="${i}">${mk("o", "sa", g.o, nl)}${mk("t", "sb", g.th, nr)}</div>`;
         nl += g.o.length; nr += g.th.length; return;
       }
@@ -2231,7 +2251,8 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) poll
       if (ln.startsWith("<<<<<<< ")) inU = true;
       if (inU) k = "u";
       if (ln.startsWith(">>>>>>> ")) inU = false;
-      gut += `<div class="og-l ${k}"><span class="tg">${k === "sa" ? "A" : k === "sb" ? "B" : ""}</span><span class="og-n">${i + 1}</span></div>`;
+      const rm = (k === "sa" || k === "sb") && ed.map && ed.map[i] ? `<button class="rm" data-rm="${i}" title="Remove this line from the result" aria-label="Remove this line">\u00d7</button>` : "";
+      gut += `<div class="og-l ${k}"><span class="tg">${k === "sa" ? "A" : k === "sb" ? "B" : ""}</span>${rm}<span class="og-n">${i + 1}</span></div>`;
       code += `<div class="ol-l ${k}">${big ? esc(ln) : hlSafe(ln, hs)}</div>`;
     });
     const ow = $("#ceOg").parentNode;
@@ -2261,7 +2282,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) poll
 
   function showInOutput(g) {
     // scroll the Output so the lines of this conflict are in view (only when they are not already)
-    const ta = $("#ceOut"), y = g.at * 18, rows = Math.max(1, g.order.length ? g.order.reduce((n, s) => n + (s === "o" ? g.o.length : g.th.length), 0) : 1);
+    const ta = $("#ceOut"), y = g.at * 18, rows = Math.max(1, g.order.length ? g.order.reduce((n, s) => n + sideLines(g, s).length - g.off[s].size, 0) : 1);
     if (y >= ta.scrollTop && y + rows * 18 <= ta.scrollTop + ta.clientHeight - 18) return;
     ta.scrollTop = Math.max(0, y - 54);
     syncOut();
@@ -2385,6 +2406,18 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) poll
         const nv = t.closest("[data-nav]"); if (nv) return navigate(+nv.dataset.nav);
         const wd = t.closest("[data-wide]"); if (wd) { ed.wide.add(+wd.dataset.wide); const top = $("#ceCmp").scrollTop; drawCompare(); $("#ceCmp").scrollTop = top; return; }
         const f = t.closest("[data-f]"); if (f && !t.closest("input")) { if (f.dataset.f !== ed.cur) loadFile(f.dataset.f); }
+        const li = t.closest("[data-line]");
+        if (li) {
+          if (!await confirmEdits()) return;
+          const [i, side, k] = li.dataset.line.split(":"), g = ed.segs[+i];
+          toggleLine(g, side, +k); ed.ci = Math.max(0, ed.confIdx.indexOf(+i));
+          refreshAll2(); showInOutput(g); return;
+        }
+        const rm = t.closest("[data-rm]");
+        if (rm && ed.map && ed.map[+rm.dataset.rm] && !ed.manual) {
+          const m = ed.map[+rm.dataset.rm];
+          m.g.off[m.side].add(m.k); refreshAll2(); return;
+        }
         // a click anywhere on a conflict block ticks or unticks it (not while selecting text)
         const cell = t.closest("#ceCmp .cc.sa, #ceCmp .cc.sb");
         if (cell && !t.closest("input") && !String(getSelection())) { const cb = cell.querySelector("[data-pick]"); if (cb) cb.click(); }
