@@ -2258,6 +2258,14 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) poll
     drawOutput(); status2();
   }
 
+  function showInOutput(g) {
+    // scroll the Output so the lines of this conflict are in view (only when they are not already)
+    const ta = $("#ceOut"), y = g.at * 18, rows = Math.max(1, g.order.length ? g.order.reduce((n, s) => n + (s === "o" ? g.o.length : g.th.length), 0) : 1);
+    if (y >= ta.scrollTop && y + rows * 18 <= ta.scrollTop + ta.clientHeight - 18) return;
+    ta.scrollTop = Math.max(0, y - 54);
+    syncOut();
+  }
+
   function status2() {
     const left = conflictCount();
     const el = $("#ceLeft"), save = $("#ceSave");
@@ -2382,9 +2390,11 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) poll
         const pk = e.target.closest("[data-pick]"), pa = e.target.closest("[data-pickall]");
         if (!pk && !pa) return;
         if (!await confirmEdits()) { e.target.checked = !e.target.checked; return; }
-        if (pk) { const [i, side] = pk.dataset.pick.split(":"); setPick(ed.segs[+i], side, pk.checked); ed.ci = Math.max(0, ed.confIdx.indexOf(+i)); }
+        let hit = null;
+        if (pk) { const [i, side] = pk.dataset.pick.split(":"); hit = ed.segs[+i]; setPick(hit, side, pk.checked); ed.ci = Math.max(0, ed.confIdx.indexOf(+i)); }
         else ed.segs.forEach(g => { if (g.t === "x") setPick(g, pa.dataset.pickall, pa.checked); });
         refreshAll2();
+        if (hit) showInOutput(hit);
       });
       wrap.addEventListener("click", async e => {
         if (!e.target.closest("#ceReset")) return;
