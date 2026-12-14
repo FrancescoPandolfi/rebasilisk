@@ -455,7 +455,7 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 #ced .ce-h h3 { margin:0; font-size:13px; font-weight:600; }
 #ced .ce-sp { flex:1; }
 #ced .btn { height:28px; padding:0 12px; }
-#ced .ce-body { flex:1; min-height:0; display:grid; grid-template-columns:220px minmax(0,1fr); }
+#ced .ce-body { flex:1; min-height:0; display:grid; grid-template-columns:220px minmax(0,1fr); grid-template-rows:minmax(0,1fr); }
 #ced .ce-files { border-right:1px solid var(--line); overflow:auto; padding:6px 0; }
 .ce-f { display:flex; align-items:center; gap:8px; padding:5px 10px; margin:1px 6px; border-radius:var(--r-ctl); cursor:pointer; min-width:0; }
 .ce-f:hover { background:var(--hover); }
@@ -513,6 +513,8 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 #ced .og-l.sb, #ced .ol-l.sb { background:color-mix(in srgb, var(--amber) 24%, var(--canvas)); } #ced .og-l.sb .tg { color:var(--amber); }
 #ced .og-l.u, #ced .ol-l.u { background:color-mix(in srgb, var(--red) 20%, var(--canvas)); }
 #ced .ce-ta { position:absolute; left:66px; right:0; top:0; bottom:0; width:calc(100% - 66px); height:100%; margin:0; padding:0 12px; resize:none; border:0; outline:0; background:transparent; color:transparent; caret-color:var(--text); font:inherit; white-space:pre; overflow:auto; tab-size:4; }
+#ced .ce-ow.plain .ce-ta { color:var(--text); }
+#ced .ce-ow.plain .ce-ol { display:none; }
 #ced .ce-ta::selection { background:var(--accent-soft); }
 #ced .ln-c .k, #ced .ol-l .k { color:var(--hl-kw); } #ced .ln-c .s, #ced .ol-l .s { color:var(--hl-str); } #ced .ln-c .n, #ced .ol-l .n { color:var(--hl-num); }
 #ced .ln-c .c, #ced .ol-l .c { color:var(--hl-com); font-style:italic; } #ced .ln-c .f, #ced .ol-l .f { color:var(--hl-fn); } #ced .ln-c .t, #ced .ol-l .t { color:var(--hl-ty); }
@@ -2193,9 +2195,11 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) poll
   const conflictCount = () => Math.floor(markers(($("#ceOut") || {value: ""}).value) / 2);
 
   /* ----- drawing ----- */
+  const hlSafe = (s, st) => { try { return hlCode(s, st); } catch (e) { return esc(s); } };
+
   function drawCompare() {
     const d = ed.data, hs = hlStyle(ed.cur);
-    const lines = (arr, n0) => arr.map((ln, k) => `<div class="l"><span class="ln-n">${n0 + k}</span><span class="ln-c">${hlCode(ln, hs)}</span></div>`).join("");
+    const lines = (arr, n0) => arr.map((ln, k) => `<div class="l"><span class="ln-n">${n0 + k}</span><span class="ln-c">${hlSafe(ln, hs)}</span></div>`).join("");
     const confs = ed.segs.filter(g => g.t === "x");
     const allOn = side => confs.length && confs.every(g => has(g, side));
     let html = `<div class="ce-cols"><div><input type="checkbox" data-pickall="o" title="Take every conflict from A"${allOn("o") ? " checked" : ""}><span class="lt a">A</span><span class="ct">Commit ${esc(d.ours_sha)} on <i class="a">${esc(d.ours)}</i></span></div><div><input type="checkbox" data-pickall="t" title="Take every conflict from B"${allOn("t") ? " checked" : ""}><span class="lt b">B</span><span class="ct">Commit ${esc(d.theirs_sha)} on <i class="b">${esc(d.theirs)}</i></span></div></div>`;
@@ -2227,11 +2231,16 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) poll
       if (inU) k = "u";
       if (ln.startsWith(">>>>>>> ")) inU = false;
       gut += `<div class="og-l ${k}"><span class="tg">${k === "sa" ? "A" : k === "sb" ? "B" : ""}</span><span class="og-n">${i + 1}</span></div>`;
-      code += `<div class="ol-l ${k}">${big ? esc(ln) : hlCode(ln, hs)}</div>`;
+      code += `<div class="ol-l ${k}">${big ? esc(ln) : hlSafe(ln, hs)}</div>`;
     });
-    $("#ceOg").firstChild.innerHTML = gut;
-    $("#ceOl").firstChild.innerHTML = code;
-    syncOut();
+    const ow = $("#ceOg").parentNode;
+    try {
+      $("#ceOg").firstChild.innerHTML = gut;
+      $("#ceOl").firstChild.innerHTML = code;
+      syncOut();
+      // if the engine did not lay the drawn lines out, show the plain textarea text instead
+      ow.classList.toggle("plain", lines.length > 0 && $("#ceOl").firstChild.offsetHeight === 0);
+    } catch (e) { ow.classList.add("plain"); }
   }
 
   function syncOut() {
