@@ -487,6 +487,7 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 #ced .cc .cl { min-width:0; }
 #ced .cs.conf { margin:6px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
 #ced .cs.conf.cur { border-top-color:var(--line-strong); border-bottom-color:var(--line-strong); }
+#ced .cc.sa, #ced .cc.sb { cursor:pointer; }
 #ced .cc.sa { background:color-mix(in srgb, var(--accent) 12%, var(--panel)); }
 #ced .cc.sb { background:color-mix(in srgb, var(--amber) 12%, var(--panel)); }
 #ced .cc.sa.pick { background:color-mix(in srgb, var(--accent) 28%, var(--panel)); }
@@ -2384,6 +2385,9 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) poll
         const nv = t.closest("[data-nav]"); if (nv) return navigate(+nv.dataset.nav);
         const wd = t.closest("[data-wide]"); if (wd) { ed.wide.add(+wd.dataset.wide); const top = $("#ceCmp").scrollTop; drawCompare(); $("#ceCmp").scrollTop = top; return; }
         const f = t.closest("[data-f]"); if (f && !t.closest("input")) { if (f.dataset.f !== ed.cur) loadFile(f.dataset.f); }
+        // a click anywhere on a conflict block ticks or unticks it (not while selecting text)
+        const cell = t.closest("#ceCmp .cc.sa, #ceCmp .cc.sb");
+        if (cell && !t.closest("input") && !String(getSelection())) { const cb = cell.querySelector("[data-pick]"); if (cb) cb.click(); }
       });
       const confirmEdits = () => !ed.manual || dialog({title: "Replace your edits?", body: "The result was edited by hand. Changing the ticks rebuilds it and discards those edits.", ok: "Replace"});
       wrap.addEventListener("change", async e => {
