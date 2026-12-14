@@ -2190,6 +2190,12 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) poll
     // one line in or out of the result; touching a line of an unticked side ticks that side with only this line
     if (!has(g, side)) { setPick(g, side, true); g.off[side] = new Set(sideLines(g, side).map((_, i) => i).filter(i => i !== k)); return; }
     g.off[side].has(k) ? g.off[side].delete(k) : g.off[side].add(k);
+    dropEmpty(g, side);
+  }
+  // a side with every one of its lines left out is simply not taken: its checkbox goes off
+  function dropEmpty(g, side) {
+    const n = sideLines(g, side).length;
+    if (n && g.off[side].size >= n) setPick(g, side, false);
   }
 
   function build() {
@@ -2416,7 +2422,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) poll
         const rm = t.closest("[data-rm]");
         if (rm && ed.map && ed.map[+rm.dataset.rm] && !ed.manual) {
           const m = ed.map[+rm.dataset.rm];
-          m.g.off[m.side].add(m.k); refreshAll2(); return;
+          m.g.off[m.side].add(m.k); dropEmpty(m.g, m.side); refreshAll2(); return;
         }
         // a click anywhere on a conflict block ticks or unticks it (not while selecting text)
         const cell = t.closest("#ceCmp .cc.sa, #ceCmp .cc.sb");
