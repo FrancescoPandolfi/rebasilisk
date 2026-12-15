@@ -43,6 +43,9 @@ body { margin:0; background:var(--canvas); color:var(--text); overflow:hidden;
 ::-webkit-scrollbar-thumb { background:var(--scroll); border-radius:10px; border:3px solid transparent; background-clip:content-box; }
 ::-webkit-scrollbar-thumb:hover { background:var(--scroll-h); background-clip:content-box; border:3px solid transparent; }
 button, input, select { font:inherit; color:inherit; }
+/* the page is an app, not a document: no drag-selecting of text (fields keep it, so you can still edit and copy there) */
+body { -webkit-user-select:none; user-select:none; }
+input, textarea, [contenteditable] { -webkit-user-select:text; user-select:text; }
 .muted { color:var(--muted); }
 .small { font-size:11.5px; }
 .hash { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--muted); }
