@@ -320,6 +320,7 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 .avatar { line-height:1; text-align:center; position:relative; overflow:hidden; width:18px; height:18px; border-radius:50%; display:grid; place-items:center; font-size:9px; font-weight:700; color:#0b0d10; flex:none; }
 .avatar img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:var(--panel2); }
 .avatar.lg { width:30px; height:30px; font-size:12px; }
+.rbadge[data-bname] { cursor:pointer; }
 .rbadge { --bc:var(--accent); display:inline-flex; align-items:center; gap:5px; max-width:100%; min-width:0; height:20px; padding:0 7px; border-radius:5px; font-size:11.5px; font-weight:500; line-height:18px; white-space:nowrap;
   background:color-mix(in srgb, var(--bc) 22%, transparent); border:1px solid color-mix(in srgb, var(--bc) 42%, transparent); color:color-mix(in srgb, var(--bc) 62%, var(--text)); cursor:default; }
 .rbadge .rb-n { overflow:hidden; text-overflow:ellipsis; min-width:0; }
@@ -1214,7 +1215,8 @@ function refTip(e) {
 
 function badgeHTML(e, color) {
   const icons = e.tag ? "" : (e.local ? RB_ICON.local : "") + e.remotes.map(() => RB_ICON.remote).join("");
-  return `<span class="rbadge${e.head ? " head" : ""}" style="--bc:${color}" data-tip="${esc(refTip(e))}">` +
+  const co = e.tag || e.detached ? "" : ` data-bname="${esc(e.name)}" data-blocal="${e.local ? 1 : 0}" data-bremote="${esc(e.remotes[0] || "")}"`;
+  return `<span class="rbadge${e.head ? " head" : ""}" style="--bc:${color}"${co} data-tip="${esc(refTip(e))}">` +
     (e.head && !e.detached ? RB_ICON.check : "") + (e.tag ? RB_ICON.tag : "") +
     `<span class="rb-n">${esc(e.name)}</span>${icons}</span>`;
 }
@@ -1563,6 +1565,13 @@ document.addEventListener("input", e => { if (e.target.id === "csum" || e.target
 document.addEventListener("change", e => { if (e.target.id === "camend") updateCommitForm(); });
 document.addEventListener("click", async e => {
   const t = e.target;
+
+  // double click on a branch badge in the graph checks that branch out (e.detail: the row is not replaced between the clicks)
+  const bd = t.closest(".rbadge[data-bname]");
+  if (bd && e.detail >= 2) {
+    if (bd.classList.contains("head")) return;
+    return bd.dataset.blocal === "1" ? checkoutBranch(bd.dataset.bname, false) : checkoutBranch(bd.dataset.bremote + "/" + bd.dataset.bname, true);
+  }
 
   const stg = t.closest(".stg, .w-all");
   if (stg) {
