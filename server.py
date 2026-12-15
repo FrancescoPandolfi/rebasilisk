@@ -178,6 +178,12 @@ def get_diff(q):
         args = ["diff", "--cached", "--no-color", "-M"]
     elif q.get("work") == "unstaged":
         args = ["diff", "--no-color", "-M"]
+    elif q.get("work") == "untracked":
+        # a new file has no diff in git: show it as entirely added (only files that really are untracked)
+        path = q.get("path") or ""
+        if not path or not git("ls-files", "--others", "--exclude-standard", "--", path, check=False).strip():
+            raise ValueError("Not an untracked file")
+        return run("diff", "--no-index", "--no-color", "--", "/dev/null", path).stdout
     else:
         raise ValueError("Invalid diff request")
     if q.get("path"):

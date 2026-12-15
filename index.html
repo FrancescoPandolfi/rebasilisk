@@ -1397,7 +1397,7 @@ function renderWipDetails() {
     <div class="w-top"><button class="w-trash" id="discardAll" title="Discard all changes" aria-label="Discard all changes"${total ? "" : " disabled"}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button><span>${total} file change${total === 1 ? "" : "s"} on</span><span class="rbadge head" style="--bc:var(--blue)"><span class="rb-n">${esc($("#curBranch").textContent)}</span></span></div>
     ${nC ? `<div class="w-sec"><div class="w-sh"><span>Conflicts (${nC})</span><button class="w-all unstage" data-resolve="">Resolve conflicts</button></div><div class="w-list"><div class="flist">${st.conflicts.map(c => `<div class="crow" data-resolve="${esc(c.path)}" title="${esc(c.path)}"><span class="badge-st st-X" data-tip="In conflict"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 17h.01"/></svg></span><span class="fpath">${esc(c.path)}</span></div>`).join("")}</div></div></div>` : ""}
     ${sec("", "unstaged", "Unstaged Files", nU, `<button class="w-all stage" data-mode="stage" data-all="stage:all">Stage All Changes</button>`,
-      wlist(unstagedItems, "stage", "unstaged") + (untr.length ? wlist(untr, "stage", "") : ""))}
+      wlist(unstagedItems, "stage", "unstaged") + (untr.length ? wlist(untr, "stage", "untracked") : ""))}
     ${sec("", "staged", "Staged Files", nS, `<button class="w-all unstage" data-mode="unstage" data-all="unstage:staged">Unstage All Changes</button>`,
       wlist(st.staged, "unstage", "staged"))}
     <div class="w-form">

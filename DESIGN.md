@@ -98,7 +98,7 @@ Near-black warm-neutral canvas, three **floating rounded panels** separated by a
 
 ## Backend endpoints the UI relies on for these features
 
-`POST /api/stage` and `/api/unstage` (`{repo, paths:[...]}`), `POST /api/commit-create` (`{repo, message}`, commits what is staged). Pull merges (or rebases when `pull.rebase` is set), keeps uncommitted changes (`--autostash`) and stops on conflicts; Push sets the upstream on first push.
+`GET /api/diff?work=untracked&path=...` shows a new (untracked) file as entirely added (`git diff --no-index` against /dev/null, only for paths that really are untracked); binary files show "Binary file or no textual changes". `POST /api/stage` and `/api/unstage` (`{repo, paths:[...]}`), `POST /api/commit-create` (`{repo, message}`, commits what is staged). Pull merges (or rebases when `pull.rebase` is set), keeps uncommitted changes (`--autostash`) and stops on conflicts; Push sets the upstream on first push.
 
 ## Not yet done
 
