@@ -410,7 +410,8 @@ def pull():
     if busy:
         raise RuntimeError("A %s is already in progress: finish or abort it first" % busy)
     mode = git("config", "--get", "pull.rebase", check=False).strip().lower()
-    p = run("pull", "--rebase" if mode in ("true", "merges", "interactive") else "--no-rebase", "--no-edit")
+    # --autostash: uncommitted changes are set aside and put back afterwards, so a pull never refuses because of them
+    p = run("pull", "--autostash", "--rebase" if mode in ("true", "merges", "interactive") else "--no-rebase", "--no-edit")
     if p.returncode != 0:
         return conflict_result(p, "Pull failed")
     return {"ok": True}

@@ -94,7 +94,7 @@ Near-black warm-neutral canvas, three **floating rounded panels** separated by a
 
 ## Backend endpoints the UI relies on for these features
 
-`POST /api/stage` and `/api/unstage` (`{repo, paths:[...]}`), `POST /api/commit-create` (`{repo, message}`, commits what is staged). Pull merges (or rebases when `pull.rebase` is set) and stops on conflicts; Push sets the upstream on first push.
+`POST /api/stage` and `/api/unstage` (`{repo, paths:[...]}`), `POST /api/commit-create` (`{repo, message}`, commits what is staged). Pull merges (or rebases when `pull.rebase` is set), keeps uncommitted changes (`--autostash`) and stops on conflicts; Push sets the upstream on first push.
 
 ## Not yet done
 
