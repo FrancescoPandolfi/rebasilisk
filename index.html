@@ -1570,7 +1570,17 @@ document.addEventListener("click", async e => {
   const bd = t.closest(".rbadge[data-bname]");
   if (bd && e.detail >= 2) {
     if (bd.classList.contains("head")) return;
-    return bd.dataset.blocal === "1" ? checkoutBranch(bd.dataset.bname, false) : checkoutBranch(bd.dataset.bremote + "/" + bd.dataset.bname, true);
+    const name = bd.dataset.bname;
+    await (bd.dataset.blocal === "1" ? checkoutBranch(name, false) : checkoutBranch(bd.dataset.bremote + "/" + name, true));
+    if (!state.branches.some(b => !b.remote && b.name === name && b.current)) return;     // the checkout failed
+    // show it in the sidebar like a click there: selected, with its Local section and folders open
+    state.selB = new Set([name]); state.anchorB = name; state.focusBranch = name;
+    state.collapsed.delete("sec:local");
+    let p = "";
+    for (const part of name.split("/").slice(0, -1)) { p = p ? p + "/" + part : part; state.collapsed.delete("l:" + p); }
+    renderSidebar();
+    [...document.querySelectorAll("#side .leaf[data-name]")].find(x => x.dataset.name === name && x.dataset.remote === "0")?.scrollIntoView({block: "nearest"});
+    return;
   }
 
   const stg = t.closest(".stg, .w-all");
