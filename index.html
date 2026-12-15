@@ -1831,6 +1831,7 @@ document.addEventListener("keydown", e => {
     rebase: '<path d="M12 4v16M6 10l6-6 6 6"/>',
     push: '<path d="M12 19V5M6 11l6-6 6 6"/>',
     pull: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+    reset: '<path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>',
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
     tree: '<rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M6.5 10v4a3 3 0 0 0 3 3H14"/>',
@@ -1921,6 +1922,10 @@ document.addEventListener("keydown", e => {
       }},
       {sep: 1},
       !b.remote && b.behind ? {ic: "pull", t: "Pull (" + b.behind + " behind)", f: () => op("/api/branch-pull", {name: b.name}, "Pulled " + b.name)} : null,
+      !b.remote && b.upstream && (b.ahead || b.behind) ? {ic: "reset", t: "Reset to " + b.upstream, danger: !b.same, f: async () => {
+        const lost = b.ahead ? (b.same ? `${b.ahead} local commit${b.ahead === 1 ? "" : "s"} are only duplicated history: ${b.name} has exactly the same files as ${b.upstream}, so no work is lost.` : `${b.ahead} local commit${b.ahead === 1 ? "" : "s"} that ${b.upstream} does not have will be removed from ${b.name} and their changes lost.`) : "";
+        if (await dialog({title: "Reset " + b.name + " to " + b.upstream + "?", body: `${b.name} will point exactly where ${b.upstream} is. ${lost}${b.current ? " Uncommitted changes are kept." : ""}`.trim(), ok: "Reset", danger: !b.same})) op("/api/branch-reset", {name: b.name}, b.name + " reset to " + b.upstream);
+      }} : null,
       b.remote ? null : {ic: "push", t: "Push", f: () => op("/api/branch-push", {name: b.name}, "Pushed " + b.name)},
       b.remote ? null : {ic: "edit", t: "Rename...", f: async () => {
         const n = await dialog({title: "Rename branch", body: b.name, input: 1, value: b.name, ok: "Rename"});

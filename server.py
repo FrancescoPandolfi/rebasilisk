@@ -105,18 +105,20 @@ def get_state():
 
 def get_branches():
     out = git("for-each-ref",
-              "--format=%(HEAD)|%(refname)|%(refname:short)|%(objectname:short)|%(committerdate:short)|%(upstream:track)|%(subject)",
+              "--format=%(HEAD)|%(refname)|%(refname:short)|%(objectname:short)|%(committerdate:short)|%(upstream:short)|%(upstream:track)|%(subject)",
               "refs/heads", "refs/remotes", check=False)
     res = []
     for line in out.splitlines():
-        head, full, short, sha, date, track, subject = line.split("|", 6)
+        head, full, short, sha, date, upstream, track, subject = line.split("|", 7)
         if full.endswith("/HEAD"):
             continue
         ah, be = re.search(r"ahead (\d+)", track), re.search(r"behind (\d+)", track)
         res.append({"name": short, "full": full, "current": head == "*",
-                    "ahead": int(ah.group(1)) if ah else 0, "behind": int(be.group(1)) if be else 0,
+                    "ahead": int(ah.group(1)) if ah else 0, "behind": int(be.group(1)) if be else 0, "upstream": upstream,
                     "remote": full.startswith("refs/remotes/"),
                     "sha": sha, "date": date, "subject": subject})
+        # ahead but with the very same files as the upstream: only duplicated history
+        res[-1]["same"] = bool(ah) and bool(upstream) and same_tree(short, upstream)
     return res
 
 
@@ -743,6 +745,26 @@ def branch_pull(body):
     return {"ok": True}
 
 
+def branch_reset(body):
+    # make a local branch point exactly at its upstream; local-only commits are dropped
+    name = ref(body.get("name"))
+    up = git("rev-parse", "--abbrev-ref", "--symbolic-full-name", name + "@{u}", check=False).strip()
+    if not up:
+        raise RuntimeError("%s has no upstream branch" % name)
+    if name == git("branch", "--show-current", check=False).strip():
+        # --keep: uncommitted changes stay, and git refuses if they clash with the new files
+        p = run("reset", "--keep", up)
+    else:
+        p = run("branch", "-f", name, up)
+    if p.returncode != 0:
+        fail(p, "Could not reset %s" % name)
+    return {"ok": True}
+
+
+def same_tree(name, up):
+    return run("diff", "--quiet", up, name).returncode == 0
+
+
 def branch_delete(body):
     # items: [{name, remote}]; local ones with `git branch -d/-D`, remote ones with `git push <remote> --delete`
     items = body.get("items")
@@ -986,6 +1008,7 @@ REPO_POST = {
     "/api/branch-rename": lambda p: branch_rename(p),
     "/api/branch-push": lambda p: branch_push(p),
     "/api/branch-pull": lambda p: branch_pull(p),
+    "/api/branch-reset": lambda p: branch_reset(p),
     "/api/branch-delete": lambda p: branch_delete(p),
     "/api/worktree-add": lambda p: worktree_add(p),
     "/api/worktree-remove": lambda p: worktree_remove(p),
