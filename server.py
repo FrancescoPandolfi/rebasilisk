@@ -1050,6 +1050,35 @@ def call_repo(repo, fn, params):
         return fn(params)
 
 
+IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
+               ".webp": "image/webp", ".bmp": "image/bmp", ".ico": "image/x-icon"}
+
+
+def image_blob(q):
+    # raw bytes of an image: rev is "worktree", "index" or a commit-ish (HEAD, sha, sha^); only image extensions are served
+    path, rev = q.get("path") or "", q.get("rev") or "worktree"
+    ctype = IMAGE_TYPES.get(os.path.splitext(path)[1].lower())
+    if not path or not ctype:
+        raise ValueError("Not an image")
+    root = os.path.realpath(STATE["repo"])
+    if rev == "worktree":
+        full = os.path.realpath(os.path.join(root, path))
+        if not full.startswith(root + os.sep) or not os.path.isfile(full):
+            raise ValueError("No such file")
+        with open(full, "rb") as f:
+            return f.read(), ctype
+    if rev == "index":
+        spec = ":" + path
+    elif re.fullmatch(r"HEAD|[0-9a-fA-F]{4,40}\^?", rev):
+        spec = rev + ":" + path
+    else:
+        raise ValueError("Bad revision")
+    p = subprocess.run(["git", "-C", root, "show", spec], capture_output=True)
+    if p.returncode != 0:
+        raise ValueError("No such file")
+    return p.stdout, ctype
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -1079,6 +1108,9 @@ class Handler(BaseHTTPRequestHandler):
                 if res:
                     return self.send_bytes(res[0], res[1], cache="private, max-age=86400")
                 return self.send_bytes(b"", "text/plain", 404, cache="private, max-age=600")
+            if u.path == "/api/image":
+                data, ctype = call_repo(q.get("repo"), image_blob, q)
+                return self.send_bytes(data, ctype)
             if u.path in UNLOCKED_GET:
                 return self.send_json(UNLOCKED_GET[u.path](q))
             if u.path in GLOBAL_GET:
