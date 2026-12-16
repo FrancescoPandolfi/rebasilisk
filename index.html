@@ -170,16 +170,26 @@ input, textarea, [contenteditable] { -webkit-user-select:text; user-select:text;
 .wt-dirty { flex:none; width:6px; height:6px; margin-left:6px; border-radius:50%; background:var(--amber); }
 .wt-tag + .wt-dirty { margin-left:0; }
 .wt .lname:last-child { flex:1; }
-#cmenu { position:fixed; z-index:80; min-width:230px; max-width:340px; padding:5px; background:var(--panel2); border:1px solid var(--line-strong); border-radius:10px; box-shadow:0 12px 32px var(--shadow); }
-#cmenu .cm-h { padding:5px 8px 6px; font-size:10.5px; font-weight:600; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-#cmenu .cm-i { display:flex; align-items:center; gap:9px; height:28px; padding:0 8px; border-radius:6px; cursor:pointer; font-size:12.5px; color:var(--text2); white-space:nowrap; user-select:none; }
-#cmenu .cm-i svg { flex:none; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; color:var(--muted); }
-#cmenu .cm-i span { overflow:hidden; text-overflow:ellipsis; }
-#cmenu .cm-i:hover { background:var(--hover); color:var(--text); }
-#cmenu .cm-i.danger { color:var(--red); }
-#cmenu .cm-i.danger svg { color:var(--red); }
-#cmenu .cm-i.off { opacity:.4; pointer-events:none; }
-#cmenu .cm-sep { height:1px; margin:4px 2px; background:var(--line); }
+#cmenu, #ppop { position:fixed; z-index:80; min-width:230px; max-width:340px; padding:5px; background:var(--panel2); border:1px solid var(--line-strong); border-radius:10px; box-shadow:0 12px 32px var(--shadow); }
+#cmenu .cm-h, #ppop .cm-h { padding:5px 8px 6px; font-size:10.5px; font-weight:600; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#cmenu .cm-i, #ppop .cm-i { display:flex; align-items:center; gap:9px; height:28px; padding:0 8px; border-radius:6px; cursor:pointer; font-size:12.5px; color:var(--text2); white-space:nowrap; user-select:none; }
+#cmenu .cm-i svg, #ppop .cm-i svg { flex:none; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; color:var(--muted); }
+#cmenu .cm-i span, #ppop .cm-i span { overflow:hidden; text-overflow:ellipsis; }
+#cmenu .cm-i:hover, #ppop .cm-i:hover { background:var(--hover); color:var(--text); }
+#cmenu .cm-i.danger, #ppop .cm-i.danger { color:var(--red); }
+#cmenu .cm-i.danger svg, #ppop .cm-i.danger svg { color:var(--red); }
+#cmenu .cm-i.off, #ppop .cm-i.off { opacity:.4; pointer-events:none; }
+#cmenu .cm-sep, #ppop .cm-sep { height:1px; margin:4px 2px; background:var(--line); }
+.tsplit { display:flex; }
+.tsplit .tbtn:first-child { border-top-right-radius:0; border-bottom-right-radius:0; }
+.tsplit .tcaret { width:24px; padding:0; border-left:0; border-radius:0 var(--r-ctl) var(--r-ctl) 0; color:var(--muted); }
+.tsplit .tcaret svg { width:12px; height:12px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+#ppop { position:fixed; z-index:80; min-width:270px; padding:5px; background:var(--panel2); border:1px solid var(--line-strong); border-radius:10px; box-shadow:0 12px 32px var(--shadow); }
+#ppop .cm-h { white-space:normal; line-height:1.4; max-width:260px; }
+#ppop .pm-r { flex:none; width:13px; height:13px; border:1.5px solid var(--muted); border-radius:50%; display:grid; place-items:center; }
+#ppop .cm-i.sel { background:var(--accent-soft); color:var(--accent-fg); }
+#ppop .cm-i.sel .pm-r { border-color:var(--accent); }
+#ppop .cm-i.sel .pm-r::after { content:""; width:7px; height:7px; border-radius:50%; background:var(--accent); }
 #bpop { position:fixed; z-index:70; width:300px; max-height:min(70vh, 520px); display:flex; flex-direction:column; background:var(--panel2); border:1px solid var(--line-strong); border-radius:10px; box-shadow:0 12px 32px var(--shadow); overflow:hidden; }
 .bp-s { display:flex; align-items:center; gap:8px; margin:8px; padding:0 10px; height:34px; flex:none; border:1px solid var(--line-strong); border-radius:8px; background:var(--canvas); color:var(--muted); }
 .bp-s:focus-within { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); }
@@ -571,7 +581,7 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
       <span class="vrow"><span class="val" id="curBranch">no repo</span><svg class="vcaret" viewBox="0 0 24 24"><path d="M7 14l5-5 5 5"/></svg></span>
     </button>
     <div class="tsep"></div>
-    <button class="tbtn" id="pullBtn"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v13M6 10l6 6 6-6M5 21h14"/></svg></span>Pull</button>
+    <div class="tsplit"><button class="tbtn" id="pullBtn"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v13M6 10l6 6 6-6M5 21h14"/></svg></span><span class="tl">Pull</span></button><button class="tbtn tcaret" id="pullCaret" aria-haspopup="true" aria-label="Choose what Pull does" title="Choose what Pull does"><svg viewBox="0 0 24 24"><path d="M7 14l5-5 5 5"/></svg></button></div>
     <button class="tbtn" id="pushBtn"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 21V8M6 14l6-6 6 6M5 3h14"/></svg></span>Push</button>
     <button class="tbtn" id="newBranchBtn"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="9" r="2.2"/><path d="M6 7.2v9.6M18 11.2c0 4-6 3-12 5.6"/></svg></span>Branch</button>
     <div class="spacer"></div>
@@ -1808,7 +1818,7 @@ document.addEventListener("keydown", e => {
   if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
   const tg = e.target;
   if (tg && (/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName) || tg.isContentEditable)) return;
-  if (document.querySelector("#dlg, #ced, #cmenu:not([hidden]), #ipop:not([hidden]), #bpop:not([hidden])")) return;
+  if (document.querySelector("#dlg, #ced, #ppop:not([hidden]), #cmenu:not([hidden]), #ipop:not([hidden]), #bpop:not([hidden])")) return;
   const files = [...document.querySelectorAll(".right .frow")];
   const commits = [...document.querySelectorAll(".grow.wip, .grow.commit")];
   const rows = state.kb === "files" && files.length ? files : commits.length && (state.kb === "graph" || state.sel) ? commits : files;
@@ -1921,7 +1931,7 @@ document.addEventListener("keydown", e => {
         if (await dialog({title: "Rebase " + curName + "?", body: "Onto " + b.name + ". This rewrites the commits of " + curName + "; with conflicts you resolve them in the conflict editor, or abort the rebase.", ok: "Rebase", danger: true})) op("/api/branch-rebase", {name: b.name}, "Rebased onto " + b.name);
       }},
       {sep: 1},
-      !b.remote && b.behind ? {ic: "pull", t: "Pull (" + b.behind + " behind)", f: () => op("/api/branch-pull", {name: b.name}, "Pulled " + b.name)} : null,
+      !b.remote && b.behind ? {ic: "pull", t: "Pull (" + b.behind + " behind)", f: () => op("/api/branch-pull", {name: b.name, mode: pullMode() === "fetch" ? "merge" : pullMode()}, "Pulled " + b.name)} : null,
       !b.remote && b.upstream && (b.ahead || b.behind) ? {ic: "reset", t: "Reset to " + b.upstream, danger: !b.same, f: async () => {
         const lost = b.ahead ? (b.same ? `${b.ahead} local commit${b.ahead === 1 ? "" : "s"} are only duplicated history: ${b.name} has exactly the same files as ${b.upstream}, so no work is lost.` : `${b.ahead} local commit${b.ahead === 1 ? "" : "s"} that ${b.upstream} does not have will be removed from ${b.name} and their changes lost.`) : "";
         if (await dialog({title: "Reset " + b.name + " to " + b.upstream + "?", body: `${b.name} will point exactly where ${b.upstream} is. ${lost}${b.current ? " Uncommitted changes are kept." : ""}`.trim(), ok: "Reset", danger: !b.same})) op("/api/branch-reset", {name: b.name}, b.name + " reset to " + b.upstream);
@@ -2041,21 +2051,62 @@ $("#railTheme").onclick = () => {
   try { localStorage.setItem("theme", light ? "light" : "dark"); } catch (e) {}
 };
 $("#fetchBtn").onclick = () => runOp("/api/fetch", "Fetching…", "Fetch complete");
+/* Pull button: its default operation is chosen in the caret popover and remembered */
+const PULL_MODES = [["fetch", "Fetch All", "Fetching…", "Fetch complete"],
+                    ["merge", "Pull (fast-forward if possible)", "Pulling…", "Pull complete"],
+                    ["ff-only", "Pull (fast-forward only)", "Pulling…", "Pull complete"],
+                    ["rebase", "Pull (rebase)", "Pulling…", "Pull complete"]];
+function pullMode() {
+  let m = "merge";
+  try { m = localStorage.getItem("pullMode") || "merge"; } catch (e) {}
+  return PULL_MODES.some(x => x[0] === m) ? m : "merge";
+}
+function paintPull() {
+  const m = PULL_MODES.find(x => x[0] === pullMode());
+  $("#pullBtn .tl").textContent = m[0] === "fetch" ? "Fetch All" : "Pull";
+  $("#pullBtn").title = m[1];
+}
+paintPull();
 $("#pullBtn").onclick = async () => {
-  await runOp("/api/pull", "Pulling…", "Pull complete");
+  const m = PULL_MODES.find(x => x[0] === pullMode());
+  await runOp("/api/pull", m[2], m[3], {mode: m[0]});
   // go back to the selected branch, now at its updated tip
   const name = state.focusBranch || (state.selB.size === 1 ? [...state.selB][0] : null);
   if (name && state.branches.some(b => b.name === name)) focusBranch({dataset: {name}});
 };
+(function () {
+  const pop = document.createElement("div");
+  pop.id = "ppop"; pop.hidden = true;
+  document.body.appendChild(pop);
+  const close = () => { pop.hidden = true; };
+  $("#pullCaret").onclick = e => {
+    e.stopPropagation();
+    if (!pop.hidden) return close();
+    pop.innerHTML = `<div class="cm-h">Select a default pull/fetch operation to execute when clicking this button</div>` +
+      PULL_MODES.map(m => `<div class="cm-i${m[0] === pullMode() ? " sel" : ""}" data-pm="${m[0]}"><span class="pm-r"></span><span>${esc(m[1])}</span></div>`).join("");
+    const r = $("#pullBtn").getBoundingClientRect();
+    pop.hidden = false;
+    pop.style.left = Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8)) + "px";
+    pop.style.top = (r.bottom + 6) + "px";
+  };
+  pop.addEventListener("click", e => {
+    const it = e.target.closest("[data-pm]");
+    if (!it) return;
+    try { localStorage.setItem("pullMode", it.dataset.pm); } catch (err) {}
+    paintPull(); close();
+  });
+  document.addEventListener("mousedown", e => { if (!pop.hidden && !pop.contains(e.target) && !e.target.closest("#pullCaret")) close(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !pop.hidden) close(); }, true);
+})();
 $("#pushBtn").onclick = () => runOp("/api/push", "Pushing…", "Push complete");
 
 const OPNAME = {merge: "Merge", rebase: "Rebase", "cherry-pick": "Cherry-pick", revert: "Revert"};
 const conflictMsg = r => `${OPNAME[r.op] || "Operation"} stopped: ${r.conflicts} file${r.conflicts === 1 ? "" : "s"} in conflict`;
 
-async function runOp(path, busy, done) {
+async function runOp(path, busy, done, body) {
   try {
     toast(busy);
-    const r = await post(path);
+    const r = await post(path, body);
     toast(r.conflicts ? conflictMsg(r) : done);
     await refreshAll();
     if (r.conflicts && window.openConflicts) openConflicts();

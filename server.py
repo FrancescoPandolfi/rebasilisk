@@ -413,14 +413,26 @@ def fetch():
     return {"ok": True}
 
 
-def pull():
+PULL_ARGS = {"merge": ["--no-rebase"],              # fast-forward when possible, otherwise a merge commit
+             "ff-only": ["--ff-only"],              # refuse when the branches have diverged
+             "rebase": ["--rebase"]}
+
+
+def pull(body=None):
+    # mode: fetch (all remotes), merge (fast-forward if possible), ff-only, rebase
+    mode = (body or {}).get("mode") or "merge"
+    if mode == "fetch":
+        return fetch()
+    if mode not in PULL_ARGS:
+        raise ValueError("Unknown pull mode")
     busy = in_progress()
     if busy:
         raise RuntimeError("A %s is already in progress: finish or abort it first" % busy)
-    mode = git("config", "--get", "pull.rebase", check=False).strip().lower()
     # --autostash: uncommitted changes are set aside and put back afterwards, so a pull never refuses because of them
-    p = run("pull", "--autostash", "--rebase" if mode in ("true", "merges", "interactive") else "--no-rebase", "--no-edit")
+    p = run("pull", "--autostash", *PULL_ARGS[mode], "--no-edit")
     if p.returncode != 0:
+        if mode == "ff-only" and "fast-forward" in (p.stderr + p.stdout):
+            raise RuntimeError("Cannot fast-forward: you have local commits and the remote has new ones. Use Pull (fast-forward if possible) or Pull (rebase).")
         return conflict_result(p, "Pull failed")
     return {"ok": True}
 
@@ -739,7 +751,7 @@ def branch_pull(body):
     # current branch: a normal pull; another local branch: fast-forward it from its upstream without checking it out
     name = ref(body.get("name"))
     if name == git("branch", "--show-current", check=False).strip():
-        return pull()
+        return pull(body)
     up = git("rev-parse", "--abbrev-ref", "--symbolic-full-name", name + "@{u}", check=False).strip()
     remote = git("config", "--get", "branch.%s.remote" % name, check=False).strip()
     merge = git("config", "--get", "branch.%s.merge" % name, check=False).strip()
@@ -1005,7 +1017,7 @@ REPO_GET = {
 REPO_POST = {
     "/api/checkout": lambda p: checkout(p),
     "/api/fetch": lambda p: fetch(),
-    "/api/pull": lambda p: pull(),
+    "/api/pull": lambda p: pull(p),
     "/api/push": lambda p: push(),
     "/api/new-branch": lambda p: new_branch(p),
     "/api/branch-create": lambda p: branch_create(p),
