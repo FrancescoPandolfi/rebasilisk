@@ -2,13 +2,14 @@
 
 <h1 align="center">Rebasilisk</h1>
 
-A small local web UI for git. Browse branches and a lane-based commit graph with author avatars, read diffs, stage and commit, and group repositories into workspaces. One Python file (standard library only) and one HTML file: no build step, no dependencies.
+<p align="center"><b>A fast, good-looking git client that runs in your browser.</b><br>
+One Python file and one HTML file. No install, no build step, no dependencies.</p>
 
 <p align="center"><img src="docs/showcase.gif" alt="Rebasilisk: commit graph, diffs, staging and committing, branch picker, workspace tabs, light and dark theme" width="100%"></p>
 
 <p align="center"><a href="docs/showcase.mp4">Watch the full-quality video (MP4)</a></p>
 
-> Not affiliated with GitHub, GitLab, GitButler, GitKraken or the Git project. The look is inspired by modern git clients; no code or assets were taken from them.
+Rebasilisk gives you the parts of a desktop git client you use every day: a clear commit graph, readable diffs, staging and committing, branches, merges and rebases. It starts in a second with `python3 server.py`, keeps everything on your machine and works with any repository you already have.
 
 ## Run
 
@@ -35,12 +36,14 @@ While developing, use the browser version instead: run `python3 server.py` and o
 
 ## What it does
 
-- Workspaces: named sets of repositories, each repository a tab; a welcome screen to open one when a workspace is empty
-- Branches in a searchable picker and an accordion sidebar (local, remote, stashes, tags)
-- Commit graph drawn with lanes, merge curves, author avatars and branch badges with tooltips
-- Resizable columns and panels, light and dark theme
-- Diffs per commit or per file, collapsible hunks
-- Stage, unstage, commit, fetch, pull (fast-forward only), push, create and check out branches
+- **Commit graph**: lanes, merge curves, author avatars and branch and tag badges, with the uncommitted changes on top
+- **Diffs**: per commit or per file, collapsible hunks, syntax colours, image previews
+- **Stage and commit**: pick files with a checkbox, write the message, commit or amend, discard changes
+- **Branches**: searchable picker and sidebar with local and remote branches, tags, stashes and worktrees; create, rename, delete, check out, reset to upstream
+- **Merge and rebase** from the branch menu, with a conflict editor to resolve conflicts, then continue or abort
+- **Sync**: fetch, push, and pull as merge, fast-forward only or rebase (you choose the default)
+- **Workspaces**: named sets of repositories, one tab per repository
+- **Comfortable**: resizable panels and columns, light and dark theme, native macOS app
 
 Everything runs on your machine. The server only talks to git and, for author photos, to the forge of the repository (GitHub or your GitLab host) and optionally Gravatar.
 
