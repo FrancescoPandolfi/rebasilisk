@@ -5,7 +5,7 @@
 <p align="center"><b>A fast, good-looking git client that runs in your browser.</b><br>
 One Python file and one HTML file. No install, no build step, no dependencies.</p>
 
-<p align="center"><img src="docs/showcase.gif" alt="Rebasilisk: commit graph, diffs, staging and committing, branch picker, workspace tabs, light and dark theme" width="100%"></p>
+<p align="center"><img src="docs/showcase.webp" alt="Rebasilisk: commit graph, diffs, staging and committing with click highlights and zooms, branch picker, workspace tabs, light and dark theme" width="100%"></p>
 
 <p align="center"><a href="docs/showcase.mp4">Watch the full-quality video (MP4)</a></p>
 
