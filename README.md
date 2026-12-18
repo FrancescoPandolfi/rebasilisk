@@ -4,6 +4,10 @@
 
 A small local web UI for git. Browse branches and a lane-based commit graph with author avatars, read diffs, stage and commit, and group repositories into workspaces. One Python file (standard library only) and one HTML file: no build step, no dependencies.
 
+<p align="center"><img src="docs/showcase.gif" alt="Rebasilisk: commit graph, diffs, staging and committing, branch picker, workspace tabs, light and dark theme" width="100%"></p>
+
+<p align="center"><a href="docs/showcase.mp4">Watch the full-quality video (MP4)</a></p>
+
 > Not affiliated with GitHub, GitLab, GitButler, GitKraken or the Git project. The look is inspired by modern git clients; no code or assets were taken from them.
 
 ## Run
