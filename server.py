@@ -1095,8 +1095,30 @@ class Handler(BaseHTTPRequestHandler):
         data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_bytes(data, "application/json; charset=utf-8", code)
 
+    def refuse(self, post=False, page=False):
+        # Any web page the user opens can send requests to 127.0.0.1. Serve only this app's own page:
+        # the Host must be this server (blocks DNS rebinding), the Origin, if sent, must be this server,
+        # the browser must not mark the request as coming from another site, and a POST must be JSON
+        # (a cross-site page cannot send that without a CORS preflight, which this server never answers).
+        port = self.server.server_address[1]
+        own = ("127.0.0.1:%d" % port, "localhost:%d" % port)
+        if (self.headers.get("Host") or "").lower() not in own:
+            return "Unknown host"
+        origin = (self.headers.get("Origin") or "").lower()
+        if origin and origin not in ["http://" + h for h in own]:
+            return "Cross-origin request"
+        # The page itself may be opened from anywhere (a link, the browser's start page); its API calls may not.
+        if not page and (self.headers.get("Sec-Fetch-Site") or "").lower() in ("cross-site", "same-site"):
+            return "Cross-site request"
+        if post and (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/json":
+            return "Expected JSON"
+        return None
+
     def do_GET(self):
         u = urlparse(self.path)
+        bad = self.refuse(page=u.path == "/")
+        if bad:
+            return self.send_json({"error": bad}, 403)
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         try:
             if u.path == "/":
@@ -1123,6 +1145,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"error": str(e)}, 400)
 
     def do_POST(self):
+        bad = self.refuse(post=True)
+        if bad:
+            return self.send_json({"error": bad}, 403)
         u = urlparse(self.path)
         try:
             n = int(self.headers.get("Content-Length") or 0)
