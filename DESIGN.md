@@ -90,7 +90,7 @@ Near-black warm-neutral canvas, three **floating rounded panels** separated by a
 
 ## Pull button and its modes
 
-The toolbar Pull button is split: the button runs the default operation, the small caret at its right (`#pullCaret`, popover `#ppop`, same look as the context menu) lets you pick that default among four radio rows, like GitKraken: Fetch All, Pull (fast-forward if possible), Pull (fast-forward only), Pull (rebase). Choosing one only sets the default (it does not run); it is stored in `localStorage("pullMode")`, the button tooltip names it and the label reads "Fetch All" when that is the default. The branch context menu Pull uses the same default (Fetch All counts as fast-forward if possible there). Fast-forward only fails with a plain message when the branches have diverged. After a pull the graph goes back to the selected branch.
+The toolbar Pull button is split: the button runs the default operation, the small caret at its right (`#pullCaret`, popover `#ppop`, same look as the context menu) lets you pick that default among four radio rows, like GitKraken: Fetch All, Pull (fast-forward if possible), Pull (fast-forward only), Pull (rebase). There is no separate Fetch button: Fetch All is the toolbar's only fetch. Choosing one only sets the default (it does not run); it is stored in `localStorage("pullMode")`, the button tooltip names it and the label reads "Fetch All" when that is the default. The branch context menu Pull uses the same default (Fetch All counts as fast-forward if possible there). Fast-forward only fails with a plain message when the branches have diverged. After a pull the graph goes back to the selected branch.
 
 ## Text selection
 
