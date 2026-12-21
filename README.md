@@ -45,6 +45,8 @@ While developing, use the browser version instead: run `python3 server.py` and o
 - **Workspaces**: named sets of repositories, one tab per repository
 - **Comfortable**: resizable panels and columns, light and dark theme, native macOS app
 
+Authors follow git's `.mailmap` (the repo's own file, or `mailmap.file` in your git config), so someone who commits under a personal email can be mapped to their work identity and its photo.
+
 Everything runs on your machine. The server only talks to git and, for author photos, to the forge of the repository (GitHub or your GitLab host) and optionally Gravatar.
 
 ## Settings (environment variables)

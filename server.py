@@ -125,7 +125,7 @@ def get_branches():
 def get_graph(r=None, limit=400):
     # One row per commit in topological order, with parent hashes; the lane layout is computed in the page.
     args = ["log", "--topo-order", "-n%d" % limit, "--decorate=short",
-            "--pretty=format:%H%x1f%P%x1f%h%x1f%an%x1f%ae%x1f%ct%x1f%D%x1f%s"]
+            "--pretty=format:%H%x1f%P%x1f%h%x1f%aN%x1f%aE%x1f%ct%x1f%D%x1f%s"]
     args += [ref(r)] if r else ["--all"]
     rows = []
     for line in git(*args, check=False).splitlines():
@@ -193,7 +193,7 @@ def get_diff(q):
 
 def get_commit(sha):
     sha = ref(sha)
-    meta = git("show", "-s", "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%ct%x1f%B", sha)
+    meta = git("show", "-s", "--format=%H%x1f%P%x1f%aN%x1f%aE%x1f%ct%x1f%B", sha)
     full, parents, author, email, date, message = meta.split("\x1f", 5)
     base = show_args(sha)
     names = git(*base, "--format=", "--name-status", "-M", sha, check=False).splitlines()
