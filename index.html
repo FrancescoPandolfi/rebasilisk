@@ -1138,7 +1138,7 @@ function toggle(key) {
 const LANE_W = 18, ROW_H = 30, LANE_X0 = 12;
 const laneX = k => LANE_X0 + k * LANE_W;
 
-// Walks the commits (topological order) keeping, per lane, the hash that lane is waiting for.
+// Walks the commits (children always before parents) keeping, per lane, the hash that lane is waiting for.
 // Returns per-row {lane, color, segs:[{x1,y1,x2,y2,c}]} with x in lanes and y as a fraction of the row.
 function layoutGraph(rows) {
   const lanes = [], cols = [];

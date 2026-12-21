@@ -123,19 +123,35 @@ def get_branches():
 
 
 def get_graph(r=None, limit=400):
-    # One row per commit in topological order, with parent hashes; the lane layout is computed in the page.
-    args = ["log", "--topo-order", "-n%d" % limit, "--decorate=short",
+    # One row per commit, newest first like GitKraken (--date-order: by commit date, children always
+    # above their parents), with parent hashes; the lane layout is computed in the page.
+    # Only branches, remotes, tags, HEAD and stashes: --all would also pull in tool-private refs
+    # (refs/backup, refs/t3/checkpoints...) that no other git client shows.
+    args = ["log", "--date-order", "-n%d" % limit, "--decorate=short",
             "--pretty=format:%H%x1f%P%x1f%h%x1f%aN%x1f%aE%x1f%ct%x1f%D%x1f%s"]
-    args += [ref(r)] if r else ["--all"]
+    hidden = set()   # a stash's "index on" and "untracked files on" commits: one stash = one node
+    if r:
+        args.append(ref(r))
+    else:
+        args += ["--branches", "--remotes", "--tags"]
+        if run("rev-parse", "--verify", "-q", "HEAD").returncode == 0:   # unborn HEAD would fail the log
+            args.append("HEAD")
+        for line in git("stash", "list", "--format=%H %P", check=False).splitlines():
+            shas = line.split()
+            if shas:
+                args.append(shas[0])
+                hidden.update(shas[2:])
     rows = []
     for line in git(*args, check=False).splitlines():
         parts = line.split("\x1f", 7)
         if len(parts) < 8:
             continue
         full, parents, short, author, email, date, deco, subject = parts
-        rows.append({"full": full, "parents": parents.split(), "short": short,
+        if full in hidden:
+            continue
+        rows.append({"full": full, "parents": [p for p in parents.split() if p not in hidden], "short": short,
                      "author": author, "email": email, "date": int(date or 0),
-                     "refs": [d.strip() for d in deco.split(",") if d.strip()],
+                     "refs": [d.strip() for d in deco.split(",") if d.strip() and d.strip() != "refs/stash"],
                      "subject": subject})
     return rows
 
