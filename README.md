@@ -63,3 +63,7 @@ Read `AGENTS.md` and `DESIGN.md` before changing anything visual.
 ## License
 
 MIT, see `LICENSE`.
+
+---
+
+Built by [Francesco Pandolfi](https://francescopandolfi.it/).
