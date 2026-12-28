@@ -125,7 +125,7 @@ def get_branches():
 def get_graph(r=None, limit=400):
     # One row per commit, newest first like GitKraken (--date-order: by commit date, children always
     # above their parents), with parent hashes; the lane layout is computed in the page.
-    # Only branches, remotes, tags, HEAD and stashes: --all would also pull in tool-private refs
+    # Only branches, remotes, tags, HEAD (of every worktree) and stashes: --all would also pull in tool-private refs
     # (refs/backup, refs/t3/checkpoints...) that no other git client shows.
     args = ["log", "--date-order", "-n%d" % limit, "--decorate=short",
             "--pretty=format:%H%x1f%P%x1f%h%x1f%aN%x1f%aE%x1f%ct%x1f%D%x1f%s"]
@@ -136,6 +136,7 @@ def get_graph(r=None, limit=400):
         args += ["--branches", "--remotes", "--tags"]
         if run("rev-parse", "--verify", "-q", "HEAD").returncode == 0:   # unborn HEAD would fail the log
             args.append("HEAD")
+        args += [w["HEAD"] for w in worktree_blocks() if "detached" in w and "prunable" not in w and w.get("HEAD")]
         for line in git("stash", "list", "--format=%H %P", check=False).splitlines():
             shas = line.split()
             if shas:
@@ -234,21 +235,27 @@ def get_extras():
     return {"stashes": stashes, "tags": tags, "worktrees": worktree_list()}
 
 
-def worktree_list():
-    # every worktree of this repo (the first one is the main checkout): path, branch, dirty flag, current = the one open here
-    out = git("worktree", "list", "--porcelain", check=False)
-    top = os.path.realpath(git("rev-parse", "--show-toplevel", check=False).strip() or STATE["repo"])
+def worktree_blocks():
+    # git's own fields for every worktree: worktree (path), HEAD, branch or detached, bare, locked, prunable
     items = []
-    for block in out.split("\n\n"):
+    for block in git("worktree", "list", "--porcelain", check=False).split("\n\n"):
         w = {}
         for line in block.splitlines():
             key, _, val = line.partition(" ")
             w[key] = val
-        if "worktree" not in w:
-            continue
+        if "worktree" in w:
+            items.append(w)
+    return items
+
+
+def worktree_list():
+    # every worktree of this repo (the first one is the main checkout): path, branch, dirty flag, current = the one open here
+    top = os.path.realpath(git("rev-parse", "--show-toplevel", check=False).strip() or STATE["repo"])
+    items = []
+    for w in worktree_blocks():
         path = w["worktree"]
         br = w.get("branch", "")
-        items.append({"path": path, "branch": br[11:] if br.startswith("refs/heads/") else "", "sha": w.get("HEAD", "")[:7],
+        items.append({"path": path, "branch": br[11:] if br.startswith("refs/heads/") else "", "sha": w.get("HEAD", "")[:7], "head": w.get("HEAD", ""),
                       "main": not items, "bare": "bare" in w, "prunable": "prunable" in w, "locked": "locked" in w,
                       "current": os.path.realpath(path) == top, "dirty": False})
     for it in items:
