@@ -123,7 +123,7 @@ def get_branches():
 
 
 def get_graph(r=None, limit=400):
-    # One row per commit, newest first like GitKraken (--date-order: by commit date, children always
+    # One row per commit, newest first (--date-order: by commit date, children always
     # above their parents), with parent hashes; the lane layout is computed in the page.
     # Only branches, remotes, tags, HEAD (of every worktree) and stashes: --all would also pull in tool-private refs
     # (refs/backup, refs/t3/checkpoints...) that no other git client shows.
@@ -161,10 +161,15 @@ UNMERGED = ("DD", "AU", "UD", "UA", "DU", "AA", "UU")
 
 
 def get_status():
-    out = git("status", "--porcelain=v1", "--untracked-files=all", check=False)
+    # -z: paths come as they are; without it git quotes the ones with spaces, accents or quotes
+    out = git("status", "--porcelain=v1", "-z", "--untracked-files=all", check=False)
     res = {"staged": [], "unstaged": [], "untracked": [], "conflicts": [], "op": in_progress()}
-    for line in out.splitlines():
+    rows = iter(out.split("\0"))
+    for line in rows:
+        if not line:
+            continue
         x, y, path = line[0], line[1], line[3:]
+        old = next(rows, None) if x in "RC" or y in "RC" else None     # the old name of a renamed file
         if x == "?":
             res["untracked"].append(path)
             continue
@@ -172,7 +177,7 @@ def get_status():
             res["conflicts"].append({"code": x + y, "path": path})
             continue
         if x != " ":
-            res["staged"].append({"code": x, "path": path})
+            res["staged"].append({"code": x, "path": path, **({"old": old} if x == "R" else {})})
         if y != " ":
             res["unstaged"].append({"code": y, "path": path})
     return res
@@ -180,7 +185,7 @@ def get_status():
 
 def show_args(sha):
     # A merge commit has no plain diff (git show prints a combined diff, empty for a clean merge):
-    # show what it brought in compared with its first parent, as GitHub and GitKraken do.
+    # show what it brought in compared with its first parent, as GitHub does.
     merge = len(git("rev-list", "--parents", "-n", "1", sha, check=False).split()) > 2
     return ["show", "-m", "--first-parent"] if merge else ["show"]
 
@@ -228,9 +233,9 @@ def get_commit(sha):
 
 def get_extras():
     stashes = []
-    for line in git("stash", "list", "--format=%gd%x1f%s", check=False).splitlines():
-        name, _, subject = line.partition("\x1f")
-        stashes.append({"ref": name, "subject": subject})
+    for line in git("stash", "list", "--format=%gd%x1f%H%x1f%s", check=False).splitlines():
+        name, sha, subject = line.split("\x1f", 2)
+        stashes.append({"ref": name, "sha": sha, "subject": subject})
     tags = [t for t in git("tag", "--sort=-creatordate", check=False).splitlines() if t]
     return {"stashes": stashes, "tags": tags, "worktrees": worktree_list()}
 
@@ -501,6 +506,168 @@ def unstage(body):
     p = run("reset", "-q", "--", *paths_arg(body))
     if p.returncode != 0:
         raise RuntimeError((p.stderr or p.stdout).strip() or "Could not unstage")
+    return {"ok": True}
+
+
+def path_arg(body):
+    path = body.get("path")
+    if not isinstance(path, str) or not path or "\n" in path or "\r" in path:
+        raise ValueError("No file given")
+    return path
+
+
+def ignore(body):
+    # Adds an untracked file, or with dir the whole folder it is in, to the .gitignore at the root of the repository.
+    # Only untracked files: git keeps following a tracked file even when a pattern matches it.
+    path = path_arg(body)
+    if not git("--literal-pathspecs", "ls-files", "--others", "--exclude-standard", "--", path, check=False).strip():
+        raise ValueError("Only untracked files can be ignored")
+    if body.get("dir"):
+        path = path.rstrip("/").rpartition("/")[0]
+        if not path:
+            raise ValueError("The file is not in a folder")
+        path += "/"
+    # the leading slash ties the pattern to this exact path; glob characters and a trailing space are literal
+    line = "/" + re.sub(r"([\\*?\[\]])", r"\\\1", path)
+    if line.endswith(" "):
+        line = line[:-1] + "\\ "
+    target = os.path.join(git("rev-parse", "--show-toplevel").rstrip("\n"), ".gitignore")
+    try:
+        with open(target, "rb") as f:
+            old = f.read()
+    except FileNotFoundError:
+        old = b""
+    eol = b"\r\n" if b"\r\n" in old else b"\n"
+    entry = os.fsencode(line)
+    if entry not in old.splitlines():
+        with open(target, "ab") as f:
+            f.write((eol if old and not old.endswith(b"\n") else b"") + entry + eol)
+    return {"ok": True, "pattern": line}
+
+
+def stash_file(body):
+    # Sets aside the changes of one file (staged, unstaged, or a new file); the other files stay as they are.
+    path = path_arg(body)
+    if path.endswith("/"):
+        raise ValueError("A nested repository cannot be stashed")
+    if run("rev-parse", "--verify", "-q", "HEAD").returncode != 0:
+        raise RuntimeError("Make a first commit before you stash")
+    # git puts every staged file in the stash, whatever the path given: take the others out of the index, then put them back
+    others = [f for f in git("diff", "--cached", "--name-only", "--no-renames", "-z").split("\0") if f and f != path]
+    tree = git("write-tree").strip() if others else None
+    try:
+        if others:
+            git("--literal-pathspecs", "reset", "-q", "--", *others)
+        p = run("--literal-pathspecs", "stash", "push", "--include-untracked", "-m", os.path.basename(path), "--", path)
+    finally:
+        if others:
+            git("--literal-pathspecs", "restore", "--staged", "--source=" + tree, "--", *others)
+    if p.returncode != 0:
+        raise RuntimeError((p.stderr or p.stdout).strip() or "Could not stash")
+    return {"ok": True}
+
+
+def discard_files(body):
+    # Throws away the changes of the given files. Unstaged rows: back to the staged version (what is staged stays), a new file
+    # is deleted. Staged rows: back to the last commit, so unstaged changes go too; a file the commit does not have is deleted.
+    # Every file is checked before the first one is touched.
+    paths, st = paths_arg(body), get_status()
+    todo = {"rm": [], "head": [], "clean": [], "index": []}
+    rows = {f["path"]: f for f in st["staged" if body.get("staged") else "unstaged"]}
+    unborn = run("rev-parse", "--verify", "-q", "HEAD").returncode != 0
+    if body.get("staged") and st["op"]:
+        raise RuntimeError("A %s is in progress: finish or abort it first" % st["op"])
+    for path in paths:
+        row = rows.get(path)
+        if path.endswith("/") or os.path.isdir(os.path.join(STATE["repo"], path)):
+            raise ValueError("%s: a nested repository or submodule cannot be discarded" % path)
+        if body.get("staged"):
+            if not row:
+                raise ValueError("%s has no staged changes" % path)
+            todo["rm" if unborn else "head"].append(path)
+            if row.get("old"):      # undo a rename: the old name comes back
+                if os.path.lexists(os.path.join(STATE["repo"], row["old"])):
+                    raise RuntimeError("%s exists again: unstage the rename first" % row["old"])
+                todo["head"].append(row["old"])
+        elif path in st["untracked"]:
+            todo["clean"].append(path)
+        elif not row:
+            raise ValueError("%s has no unstaged changes" % path)
+        elif row["code"] in "ARC":    # added with git add -N: there is no staged version to go back to
+            raise RuntimeError("%s: stage or unstage this file first" % path)
+        else:
+            todo["index"].append(path)
+    args = {"rm": ["rm", "-f", "-q"], "head": ["restore", "--source=HEAD", "--staged", "--worktree"],
+            "clean": ["clean", "-f", "-d", "-q"], "index": ["restore", "--worktree"]}
+    for key, files in todo.items():
+        for i in range(0, len(files), 500):      # the length of a command line is limited
+            p = run("--literal-pathspecs", *args[key], "--", *files[i:i + 500])
+            if p.returncode != 0:
+                fail(p, "Could not discard the changes")
+    return {"ok": True}
+
+
+def stash_all():
+    # Sets aside every uncommitted change: staged, unstaged and untracked files (ignored files stay).
+    busy = in_progress()
+    if busy:
+        raise RuntimeError("A %s is in progress: finish or abort it first" % busy)
+    if run("rev-parse", "--verify", "-q", "HEAD").returncode != 0:
+        raise RuntimeError("Make a first commit before you stash")
+    # git leaves nested repositories (rows ending in "/") where they are: with nothing else it would make an empty stash
+    st = get_status()
+    if not (st["staged"] or st["unstaged"] or any(not f.endswith("/") for f in st["untracked"])):
+        raise RuntimeError("Nothing to stash")
+    p = run("stash", "push", "--include-untracked")
+    if p.returncode != 0:
+        raise RuntimeError((p.stderr or p.stdout).strip() or "Could not stash")
+    return {"ok": True}
+
+
+def stash_find(body):
+    # Stashes are named by hash: stash@{0} is another stash as soon as one is added or removed.
+    s = next((s for s in get_extras()["stashes"] if s["sha"] == body.get("sha")), None)
+    if not s:
+        raise ValueError("This stash is no longer there")
+    return s
+
+
+def stash_apply(body):
+    # Puts a stash back, what was staged as staged. With pop it is then removed, unless it stopped on conflicts.
+    s, st = stash_find(body), get_status()
+    sha = s["sha"]
+    if st["op"]:
+        raise RuntimeError("A %s is in progress: finish or abort it first" % st["op"])
+    if st["conflicts"]:
+        raise RuntimeError("Resolve the files in conflict first")
+    # Checked here because git writes the new files before it refuses for another file, leaving half a stash behind
+    names = lambda *a: [f for f in git(*a, "-z").split("\0") if f]
+    new = names("ls-tree", "-r", "--name-only", sha + "^3") if run("rev-parse", "--verify", "-q", sha + "^3").returncode == 0 else []
+    dirty = {f["path"] for f in st["staged"] + st["unstaged"]}
+    here = lambda f: os.path.lexists(os.path.join(STATE["repo"], f))
+    changed = names("diff", "--name-only", "--no-renames", sha + "^1", sha)
+    tracked = set(names("ls-files"))
+    clash = [f for f in new if here(f)] + [f for f in changed if f in dirty or (here(f) and f not in tracked)]
+    if clash:
+        more = " and %d more" % (len(clash) - 1) if len(clash) > 1 else ""
+        raise RuntimeError("The stash would overwrite %s%s: commit, stash or discard your version first" % (clash[0], more))
+    p = run("stash", "apply", "--index", sha)
+    if p.returncode != 0 and not unmerged() and not any(here(f) for f in new):
+        p = run("stash", "apply", sha)      # the staged part does not fit any more: put everything back as unstaged
+    n = len(unmerged())
+    if n:
+        return {"ok": True, "op": "stash", "conflicts": n}
+    if p.returncode != 0:
+        fail(p, "Could not apply the stash")
+    if body.get("pop"):
+        stash_drop(body)
+    return {"ok": True}
+
+
+def stash_drop(body):
+    p = run("stash", "drop", "-q", stash_find(body)["ref"])
+    if p.returncode != 0:
+        fail(p, "Could not delete the stash")
     return {"ok": True}
 
 
@@ -1059,6 +1226,12 @@ REPO_POST = {
     "/api/op-abort": lambda p: op_abort(p),
     "/api/stage": lambda p: stage(p),
     "/api/unstage": lambda p: unstage(p),
+    "/api/ignore": lambda p: ignore(p),
+    "/api/stash-file": lambda p: stash_file(p),
+    "/api/stash": lambda p: stash_all(),
+    "/api/stash-apply": lambda p: stash_apply(p),
+    "/api/stash-drop": lambda p: stash_drop(p),
+    "/api/discard-file": lambda p: discard_files(p),
     "/api/discard-all": lambda p: discard_all(p),
     "/api/commit-create": lambda p: commit(p),
 }

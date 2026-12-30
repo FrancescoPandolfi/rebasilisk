@@ -179,6 +179,12 @@ input, textarea, [contenteditable] { -webkit-user-select:text; user-select:text;
 #cmenu .cm-i.danger, #ppop .cm-i.danger { color:var(--red); }
 #cmenu .cm-i.danger svg, #ppop .cm-i.danger svg { color:var(--red); }
 #cmenu .cm-i.off, #ppop .cm-i.off { opacity:.4; pointer-events:none; }
+#cmenu .cm-more { position:relative; }
+#cmenu .cm-more > .cm-car { width:12px; height:12px; margin-left:auto; }
+#cmenu .cm-sub { display:none; position:absolute; left:100%; top:-6px; min-width:180px; max-width:340px; padding:5px; background:var(--panel2); border:1px solid var(--line-strong); border-radius:10px; box-shadow:0 12px 32px var(--shadow); }
+#cmenu .cm-more:hover > .cm-sub, #cmenu .cm-more.open > .cm-sub { display:block; }
+#cmenu .cm-sub.left { left:auto; right:100%; }
+#cmenu .cm-sub.up { top:auto; bottom:-6px; }
 #cmenu .cm-sep, #ppop .cm-sep { height:1px; margin:4px 2px; background:var(--line); }
 .tsplit { display:flex; }
 .tsplit .tbtn:first-child { border-top-right-radius:0; border-bottom-right-radius:0; }
@@ -210,6 +216,7 @@ input, textarea, [contenteditable] { -webkit-user-select:text; user-select:text;
   border:1px solid var(--line); background:var(--panel2); cursor:pointer; color:var(--text); font-size:12px; }
 .tbtn:hover { background:var(--raised); border-color:var(--line-strong); }
 .tbtn:active { background:var(--hover); }
+.tbtn:disabled { opacity:.45; cursor:default; background:var(--panel2); border-color:var(--line); }
 .tbtn .ic { display:grid; place-items:center; width:17px; height:17px; color:var(--accent-fg); }
 .tbtn .ic svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
 select { background:var(--canvas); border:1px solid var(--line); border-radius:var(--r-ctl); padding:3px 6px; max-width:150px; }
@@ -396,7 +403,7 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 .files-h:hover { color:var(--text); }
 .frow { display:flex; align-items:center; gap:8px; padding:5px 10px; margin:1px 6px; border-radius:var(--r-ctl); cursor:pointer; min-width:0; }
 .frow:hover { background:var(--hover); }
-.frow.active { background:var(--accent-soft); }
+.frow.active, .frow.sel { background:var(--accent-soft); }
 .fpath { flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .fname { font-weight:600; }
 .fdir { color:var(--muted); font-size:11px; }
@@ -425,7 +432,7 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 .stg { flex:none; width:14px; height:14px; margin:0; accent-color:var(--accent); cursor:pointer; }
 
 
-/* ---------- working-tree view (uncommitted changes), laid out like GitKraken ---------- */
+/* ---------- working-tree view (uncommitted changes) ---------- */
 .right.wipmode #dhead, .right.wipmode #dres { display:none; }
 .right.wipmode .d-files { display:flex; flex-direction:column; overflow:hidden; }
 .w-top { flex:none; display:flex; align-items:center; justify-content:center; gap:8px; padding:10px 12px 6px; font-size:12.5px; color:var(--text2); min-width:0; }
@@ -594,6 +601,7 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
     <div class="tsplit"><button class="tbtn" id="pullBtn"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v13M6 10l6 6 6-6M5 21h14"/></svg></span><span class="tl">Pull</span></button><button class="tbtn tcaret" id="pullCaret" aria-haspopup="true" aria-label="Choose what Pull does" title="Choose what Pull does"><svg viewBox="0 0 24 24"><path d="M7 14l5-5 5 5"/></svg></button></div>
     <button class="tbtn" id="pushBtn"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 21V8M6 14l6-6 6 6M5 3h14"/></svg></span>Push</button>
     <button class="tbtn" id="newBranchBtn"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="9" r="2.2"/><path d="M6 7.2v9.6M18 11.2c0 4-6 3-12 5.6"/></svg></span>Branch</button>
+    <button class="tbtn" id="stashBtn" disabled><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 13l3-8h10l3 8v6H4zM4 13h5a3 3 0 0 0 6 0h5"/></svg></span>Stash</button>
   </header>
 
   <div id="opbar" hidden></div>
@@ -640,7 +648,7 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp
 const LANES = ["#6aa9ff","#4cc38a","#e8a13a","#f0566a","#b794f6","#3cb5a8","#ff8a9b","#d2b4ff"];
 const GLOBAL = ["/api/repos", "/api/open", "/api/close", "/api/pick", "/api/workspace-create", "/api/workspace-switch", "/api/workspace-rename", "/api/workspace-delete", "/api/integrations", "/api/integration-set", "/api/integration-remove"];
 const state = { repo: null, logRef: null, sel: null, status: null, extras: {stashes:[], tags:[], worktrees:[]}, branches: [],
-                collapsed: new Set(), filter: "", title: "", selB: new Set(), anchorB: null };
+                collapsed: new Set(), filter: "", title: "", selB: new Set(), anchorB: null, fileSel: null };
 const ACC_KEYS = ["local", "remote", "stash", "tags", "worktrees"];
 state.accH = {};
 try {
@@ -768,6 +776,7 @@ async function switchRepo(path) {
   const s = saved[path] || {};
   state.logRef = s.logRef || null;
   state.sel = s.sel || null;
+  state.fileSel = null;
   state.title = s.title || "";
   state.status = null; state.branches = []; state.extras = {stashes:[], tags:[], worktrees:[]};
   localStorage.setItem("activeRepo:" + activeWs, path);
@@ -847,6 +856,8 @@ async function refreshAll(poll) {
     if (!same) {
       renderSidebar();
       if (window.renderOpBar) renderOpBar();
+      paintStash();
+      closeGoneDiff();
       if (state.sel && state.sel.kind === "wip") renderWipDetails();
     }
     await loadLog(state.logRef, same);
@@ -871,7 +882,7 @@ function renderSidebar() {
     section("local", "Local", local.length, tree(local, false)) +
     section("remote", "Remote", remote.length, tree(remote, true)) +
     section("stash", "Stashes", ex.stashes.length, ex.stashes.map(s =>
-      `<div class="tnode" style="padding-left:24px" title="${esc(s.subject)}"><span class="fold-ic">≡</span><span class="lname">${esc(s.subject || s.ref)}</span></div>`).join("")) +
+      `<div class="tnode" data-stash="${esc(s.sha)}" style="padding-left:24px" title="${esc(s.subject)}  (right click to apply or delete)"><span class="fold-ic">≡</span><span class="lname">${esc(s.subject || s.ref)}</span></div>`).join("")) +
     section("tags", "Tags", ex.tags.length, ex.tags.map(t =>
       `<div class="tnode" style="padding-left:24px"><span class="fold-ic">◆</span><span class="lname">${esc(t)}</span></div>`).join("")) +
     section("worktrees", "Worktrees", (ex.worktrees || []).length, (ex.worktrees || []).map(w =>
@@ -1350,6 +1361,35 @@ function setFlistActive(el) {
   el.classList.add("active");
 }
 
+/* files of the working-tree view: click selects one, shift-click a range, cmd-click adds or removes one; only within one
+   section. state.fileSel = {mode, paths, anchor}, mode is "stage" for the Unstaged section and "unstage" for the Staged one */
+const wipRows = mode => [...document.querySelectorAll(".w-list .frow[data-path]")].filter(r => r.querySelector(".stg").dataset.mode === mode);
+function paintFileSel() {
+  const s = state.fileSel;
+  document.querySelectorAll(".w-list .frow.sel").forEach(r => r.classList.remove("sel"));
+  if (!s) return;
+  const rows = wipRows(s.mode), here = new Set(rows.map(r => r.dataset.path));
+  s.paths = new Set([...s.paths].filter(p => here.has(p)));      // a file that has no changes any more leaves the selection
+  rows.forEach(r => r.classList.toggle("sel", s.paths.has(r.dataset.path)));
+}
+// true when the click only changed the selection, so no diff has to open
+function selectFile(row, e) {
+  const mode = row.querySelector(".stg").dataset.mode, path = row.dataset.path;
+  const old = state.fileSel && state.fileSel.mode === mode ? state.fileSel : null;
+  const multi = e.shiftKey || e.metaKey || e.ctrlKey;
+  const all = wipRows(mode).map(r => r.dataset.path);
+  if (e.shiftKey && old && all.includes(old.anchor)) {
+    const a = all.indexOf(old.anchor), b = all.indexOf(path);
+    old.paths = new Set(all.slice(Math.min(a, b), Math.max(a, b) + 1));
+  } else if (multi && !e.shiftKey && old) {
+    if (!old.paths.delete(path)) old.paths.add(path);
+    old.anchor = path;
+  } else state.fileSel = {mode, paths: new Set([path]), anchor: path};
+  if (multi) document.querySelectorAll(".w-list .frow.active").forEach(r => r.classList.remove("active"));
+  paintFileSel();
+  return multi;
+}
+
 async function selectCommit(sha, short, subject) {
   state.kb = "graph";
   state.sel = {kind: "commit", sha, short, subject};
@@ -1389,6 +1429,7 @@ function renderCommitDetails(c) {
 function selectWip() {
   state.kb = "graph";
   state.sel = {kind: "wip"};
+  state.fileSel = null;
   markActive();
   renderWipDetails();
 }
@@ -1442,6 +1483,7 @@ function renderWipDetails() {
     </div>`;
   $("#csum").value = keep.s; $("#cdesc").value = keep.d; $("#camend").checked = keep.a;
   if (keep.f === "csum" || keep.f === "cdesc") $("#" + keep.f).focus();
+  paintFileSel();
   updateCommitForm();
 }
 
@@ -1598,7 +1640,16 @@ function showGraphView() {
   $("#graphView").hidden = false;
 }
 
+// the open diff of an uncommitted file is out of date once the file has no changes left (discarded, stashed, committed)
+function closeGoneDiff() {
+  const d = state.diff, st = state.status;
+  if (!d || !d.work || $("#diffView").hidden) return;
+  const left = [...st.staged, ...st.unstaged, ...st.conflicts].map(f => f.path).concat(st.untracked);
+  if (d.path ? !left.includes(d.path) : !left.length) showGraphView();
+}
+
 async function showDiff(params, title) {
+  state.diff = params;
   showDiffView(title);
   try {
     const r = await api("/api/diff?" + new URLSearchParams(params));
@@ -1724,6 +1775,7 @@ document.addEventListener("click", async e => {
 
   const fr = t.closest(".frow[data-path]");
   if (fr) {
+    if (fr.closest(".w-list") && selectFile(fr, e)) return;
     setFlistActive(fr);
     const src = fr.closest(".flist").dataset.src;
     if (!src) return;
@@ -1875,10 +1927,13 @@ document.addEventListener("keydown", e => {
 });
 
 
-/* branch context menu (right click) and actions on one or many selected branches */
+/* context menu (right click): branches (one or many selected), worktrees, stashes and uncommitted files */
 (function () {
   const IC = {
     checkout: '<path d="M5 12l4 4 10-10"/>',
+    minus: '<path d="M5 12h14"/>',
+    ignore: '<path d="M4 4l16 16M10 6.3A9.6 9.6 0 0 1 12 6c5 0 8 4 9 6a15 15 0 0 1-2.6 3.4M6.5 7.6A14 14 0 0 0 3 12c1 2 4 6 9 6a9.5 9.5 0 0 0 4-.9M10 10a3 3 0 0 0 4 4"/>',
+    stash: '<path d="M4 13l3-8h10l3 8v6H4zM4 13h5a3 3 0 0 0 6 0h5"/>',
     branch: '<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 7v10M18 11c0 4-6 3-12 6"/>',
     merge: '<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 7v10M8 5c6 0 8 3 8 5"/>',
     rebase: '<path d="M12 4v16M6 10l6-6 6 6"/>',
@@ -1927,6 +1982,83 @@ document.addEventListener("keydown", e => {
         if (!await dialog({title: "Remove worktree?", body: w.path + (w.dirty ? "\n\nIt has uncommitted changes, which are lost." : "") + "\n\nThe branch itself is kept.", ok: "Remove", danger: true})) return;
         try { await post("/api/worktree-remove", {path: w.path, force: true}); toast("Worktree removed"); await refreshAll(); }
         catch (err) { toast(plainErr(err.message)); }
+      }}
+    ];
+  }
+
+  function stashActions(s) {
+    const busy = !!state.status && (!!state.status.op || state.status.conflicts.length > 0);
+    return [
+      {h: s.subject || s.ref},
+      {ic: "checkout", t: "Apply and remove (pop)", off: busy, f: () => op("/api/stash-apply", {sha: s.sha, pop: true}, "Stash applied and removed")},
+      {ic: "stash", t: "Apply and keep", off: busy, f: () => op("/api/stash-apply", {sha: s.sha}, "Stash applied")},
+      {sep: 1},
+      {ic: "trash", t: "Delete stash...", danger: 1, f: async () => {
+        if (!await dialog({title: "Delete stash?", body: (s.subject || s.ref) + "\n\nThe changes it holds are lost. This cannot be undone.", ok: "Delete", danger: true})) return;
+        op("/api/stash-drop", {sha: s.sha}, "Stash deleted");
+      }}
+    ];
+  }
+
+  // one row of the uncommitted changes; a nested repository is listed by git as a folder ("path/")
+  function fileActions(path, mode, untracked) {
+    const parts = path.replace(/\/$/, "").split("/"), name = parts.pop(), dir = parts.pop();
+    const st = state.status, staged = mode === "unstage", row = staged ? st.staged.find(f => f.path === path) : null;
+    const isNew = staged ? !!row && (row.code === "A" || row.code === "C") : untracked;      // not in the last commit: discarding deletes it
+    const copy = text => () => navigator.clipboard.writeText(text).then(() => toast("Copied " + text), () => toast("Could not copy the path"));
+    const ignore = body => async () => {
+      try { const r = await post("/api/ignore", {path, ...body}); toast("Added " + r.pattern + " to .gitignore"); }
+      catch (err) { toast(plainErr(err.message)); }
+      await refreshAll();
+    };
+    return [
+      {h: name},
+      mode === "unstage" ? {ic: "minus", t: "Unstage", f: () => op("/api/unstage", {paths: [path]})}
+        : {ic: "checkout", t: "Stage", f: () => op("/api/stage", {paths: [path]})},
+      {ic: "ignore", t: "Ignore", off: !untracked, sub: [
+        {t: "Ignore '" + name + "'", f: ignore({})},
+        dir ? {t: "All files in '" + dir + "/'", f: ignore({dir: true})} : null
+      ].filter(Boolean)},
+      {ic: "stash", t: "Stash file", off: path.endsWith("/"), f: () => op("/api/stash-file", {path}, "Stashed " + name)},
+      {sep: 1},
+      {ic: "copy", t: "Copy path", f: copy(state.repo + "/" + path)},
+      {ic: "copy", t: "Copy relative path", f: copy(path)},
+      {sep: 1},
+      {ic: "trash", t: isNew ? "Delete file..." : "Discard changes...", danger: 1, off: path.endsWith("/") || (staged && !!st.op), f: async () => {
+        const body = isNew ? "The file is new, so it is deleted from disk." :
+          row && row.old ? "The rename is undone: the file goes back to " + row.old + ", as in the last commit." :
+          staged ? "The file goes back to the last commit" + (st.unstaged.some(f => f.path === path) ? ", and its unstaged changes are lost too." : ".") :
+          st.staged.some(f => f.path === path) ? "Only the unstaged changes are lost: what is staged stays." : "The file goes back to the last commit.";
+        if (!await dialog({title: isNew ? "Delete file?" : "Discard changes?", body: path + "\n\n" + body + " This cannot be undone.", ok: isNew ? "Delete" : "Discard", danger: true})) return;
+        if (state.diff && state.diff.work && state.diff.path === path) showGraphView();
+        op("/api/discard-file", {paths: [path], staged}, isNew ? "Deleted " + name : "Discarded the changes to " + name);
+      }}
+    ];
+  }
+
+  // several selected files of one section
+  function filesActions(paths, mode) {
+    const st = state.status, staged = mode === "unstage", n = paths.length;
+    const some = k => k + " file" + (k === 1 ? "" : "s");
+    const files = paths.filter(p => !p.endsWith("/"));      // nested repositories cannot be discarded
+    const news = new Set(staged ? st.staged.filter(f => f.code === "A" || f.code === "C").map(f => f.path) : st.untracked);
+    const gone = files.filter(p => news.has(p)).length, back = files.length - gone;
+    return [
+      {h: some(n)},
+      staged ? {ic: "minus", t: "Unstage " + some(n), f: () => op("/api/unstage", {paths})}
+        : {ic: "checkout", t: "Stage " + some(n), f: () => op("/api/stage", {paths})},
+      {sep: 1},
+      {ic: "copy", t: "Copy " + n + " paths", f: () => navigator.clipboard.writeText(paths.map(p => state.repo + "/" + p).join("\n")).then(() => toast("Copied " + n + " paths"), () => toast("Could not copy the paths"))},
+      {sep: 1},
+      {ic: "trash", t: "Discard changes to " + some(files.length) + "...", danger: 1, off: !files.length || (staged && !!st.op), f: async () => {
+        const body = [
+          back ? some(back) + (staged ? " back to the last commit, unstaged changes included." : ": the unstaged changes are lost, what is staged stays.") : "",
+          gone ? some(gone) + (gone === 1 ? ": new, so it is deleted from disk." : ": new, so they are deleted from disk.") : "",
+          files.length < n ? "Nested repositories are left as they are." : ""
+        ].filter(Boolean).join("\n");
+        if (!await dialog({title: "Discard changes to " + some(files.length) + "?", body: body + "\nThis cannot be undone.\n\n" + files.join("\n"), ok: "Discard", danger: true})) return;
+        if (state.diff && state.diff.work && files.includes(state.diff.path)) showGraphView();
+        op("/api/discard-file", {paths: files, staged}, "Discarded the changes to " + some(files.length));
       }}
     ];
   }
@@ -2004,6 +2136,25 @@ document.addEventListener("keydown", e => {
       if (w) show(wtActions(w), e);
       return;
     }
+    const stRow = e.target.closest("#side [data-stash]");
+    if (stRow) {
+      e.preventDefault();
+      const s = state.extras.stashes.find(x => x.sha === stRow.dataset.stash);
+      if (s) show(stashActions(s), e);
+      return;
+    }
+    const file = e.target.closest(".w-list .frow[data-path]");
+    if (file) {
+      e.preventDefault();
+      const mode = file.querySelector(".stg").dataset.mode, fs = state.fileSel;
+      if (fs && fs.paths.size > 1) {
+        if (fs.mode === mode && fs.paths.has(file.dataset.path))
+          return show(filesActions(wipRows(mode).map(r => r.dataset.path).filter(p => fs.paths.has(p)), mode), e);
+        state.fileSel = null; paintFileSel();      // right click outside the selection: only that file
+      }
+      show(fileActions(file.dataset.path, mode, file.parentElement.dataset.src === "work:untracked"), e);
+      return;
+    }
     const leaf = e.target.closest("#side .leaf[data-name]");
     if (!leaf) { close(); return; }
     e.preventDefault();
@@ -2017,16 +2168,25 @@ document.addEventListener("keydown", e => {
   function show(list, e) {
     acts = list.filter(Boolean);
     menu.innerHTML = acts.map((a, i) => a.h ? `<div class="cm-h">${esc(a.h)}</div>` : a.sep ? `<div class="cm-sep"></div>` :
-      `<div class="cm-i${a.danger ? " danger" : ""}${a.off ? " off" : ""}" data-i="${i}"><svg viewBox="0 0 24 24">${IC[a.ic] || ""}</svg><span>${esc(a.t)}</span></div>`).join("");
+      `<div class="cm-i${a.danger ? " danger" : ""}${a.off ? " off" : ""}${a.sub ? " cm-more" : ""}" data-i="${i}"><svg viewBox="0 0 24 24">${IC[a.ic] || ""}</svg><span>${esc(a.t)}</span>${a.sub ? `<svg class="cm-car" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg><div class="cm-sub">${a.sub.map((s, j) => `<div class="cm-i" data-i="${i}" data-j="${j}" title="${esc(s.t)}"><span>${esc(s.t)}</span></div>`).join("")}</div>` : ""}</div>`).join("");
     menu.hidden = false;
     const w = menu.offsetWidth, hgt = menu.offsetHeight;
     menu.style.left = Math.max(6, Math.min(e.clientX, innerWidth - w - 6)) + "px";
     menu.style.top = Math.max(6, Math.min(e.clientY, innerHeight - hgt - 6)) + "px";
+    for (const sub of menu.querySelectorAll(".cm-sub")) {      // a submenu opens on the side where it fits
+      sub.style.display = "block";
+      const r = sub.getBoundingClientRect();
+      sub.style.display = "";
+      sub.classList.toggle("left", r.right > innerWidth - 6);
+      sub.classList.toggle("up", r.bottom > innerHeight - 6);
+    }
   }
   menu.addEventListener("click", e => {
     const it = e.target.closest(".cm-i[data-i]");
     if (!it) return;
-    const a = acts[+it.dataset.i];
+    let a = acts[+it.dataset.i];
+    if (it.dataset.j) a = a.sub[+it.dataset.j];
+    else if (a.sub) { it.classList.toggle("open"); return; }
     close();
     if (a && a.f) a.f();
   });
@@ -2142,8 +2302,8 @@ $("#pullBtn").onclick = async () => {
 })();
 $("#pushBtn").onclick = () => runOp("/api/push", "Pushing…", "Push complete");
 
-const OPNAME = {merge: "Merge", rebase: "Rebase", "cherry-pick": "Cherry-pick", revert: "Revert"};
-const conflictMsg = r => `${OPNAME[r.op] || "Operation"} stopped: ${r.conflicts} file${r.conflicts === 1 ? "" : "s"} in conflict`;
+const OPNAME = {merge: "Merge", rebase: "Rebase", "cherry-pick": "Cherry-pick", revert: "Revert", stash: "Stash"};
+const conflictMsg = r => `${OPNAME[r.op] || "Operation"} stopped: ${r.conflicts} file${r.conflicts === 1 ? "" : "s"} in conflict` + (r.op === "stash" ? ". The stash is kept" : "");
 
 async function runOp(path, busy, done, body) {
   try {
@@ -2154,6 +2314,19 @@ async function runOp(path, busy, done, body) {
     if (r.conflicts && window.openConflicts) openConflicts();
   } catch (e) { toast(e.message); }
 }
+
+// Stash is off when there is nothing to set aside (nested repositories, "path/", do not count), or while a merge or rebase is unfinished (git refuses then)
+function paintStash() {
+  const st = state.status, n = st ? new Set([...st.staged.map(f => f.path), ...st.unstaged.map(f => f.path), ...st.untracked.filter(f => !f.endsWith("/"))]).size : 0;
+  const busy = !!(st && (st.op || st.conflicts.length));
+  $("#stashBtn").disabled = !n || busy;
+  $("#stashBtn").title = busy ? "Finish or abort the operation in progress first" : n ? `Stash all changes (${n} file${n === 1 ? "" : "s"}, new files included)` : "No changes to stash";
+}
+$("#stashBtn").onclick = async () => {
+  $("#stashBtn").disabled = true;
+  await runOp("/api/stash", "Stashing...", "Changes stashed");
+  paintStash();
+};
 
 $("#newBranchBtn").onclick = async () => {
   const name = await dialog({title: "New branch", body: "Created from the current HEAD and checked out.", input: 1, placeholder: "branch-name", ok: "Create"});
