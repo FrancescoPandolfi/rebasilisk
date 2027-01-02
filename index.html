@@ -11,7 +11,7 @@
   /* ===== GitButler-style tokens. Rationale and rules live in DESIGN.md ===== */
   /* surfaces: canvas < panel < raised */
   --canvas:#111110; --panel:#181817; --panel2:#201f1e; --raised:#272625;
-  --line:#2c2b29; --line-strong:#3a3836; --hover:#242322;
+  --line:#2c2b29; --line-strong:#3a3836; --hover:#242322; --hover-row:#32302e;
   /* text */
   --text:#ebe9e6; --muted:#8e8a85; --faint:#615e5a;
   /* brand / selection: teal */
@@ -267,7 +267,7 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 .cnt { margin-left:auto; background:var(--raised); color:var(--muted); border-radius:999px; padding:0 7px; font-size:10.5px; }
 .caret { width:10px; flex:none; color:var(--faint); font-size:10px; text-align:center; }
 .tnode { display:flex; align-items:center; gap:7px; height:26px; padding-right:8px; margin:0 6px; border-radius:var(--r-ctl); cursor:pointer; white-space:nowrap; min-width:0; }
-.tnode:hover { background:var(--hover); }
+.tnode:hover { background:var(--hover-row); }
 .tnode.active { background:var(--raised); }
 .tnode.folder { color:var(--text2); }
 .tnode.current { color:var(--accent-fg); }
@@ -563,7 +563,7 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 
 :root[data-theme="light"] {
   --canvas:#ebeae7; --panel:#f8f7f5; --panel2:#f0efec; --raised:#e4e2de;
-  --line:#dad7d2; --line-strong:#c4c0ba; --hover:#eae8e4;
+  --line:#dad7d2; --line-strong:#c4c0ba; --hover:#eae8e4; --hover-row:#eae8e4;
   --text:#1d1c1a; --muted:#6b6761; --faint:#a29d96;
   --accent:#1f9b8e; --accent-fg:#0d7a6f; --accent-soft:rgba(31,155,142,.13); --accent-line:rgba(31,155,142,.5);
   --green:#188a59; --red:#d23a52; --amber:#b86e00; --blue:#2f6fd0; --purple:#7a4fc4;

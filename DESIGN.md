@@ -33,6 +33,7 @@ Near-black warm-neutral canvas, three **floating rounded panels** separated by a
 | `--raised` | `#272625` | hover on panel2, counters, toast |
 | `--line` / `--line-strong` | `#2c2b29` / `#3a3836` | borders |
 | `--hover` | `#242322` | row hover |
+| `--hover-row` | `#32302e` | hover of the sidebar rows (`.tnode`), lighter than the `--raised` selection |
 | `--text` / `--muted` / `--faint` | `#ebe9e6` / `#8e8a85` / `#615e5a` | text levels |
 | `--accent` / `--accent-fg` | `#3cb5a8` / `#7fe3d6` | teal marker / teal text |
 | `--accent-soft` / `--accent-line` | teal 16% / 45% | selected background / focus border |
@@ -47,7 +48,7 @@ Near-black warm-neutral canvas, three **floating rounded panels** separated by a
 ## Component recipes
 
 - **Panel**: see rule 3. Existing classes: `.sidebar`, `.graph-pane`, `.right`, `.toolbar`.
-- **Tree / list row** (`.tnode`, `.frow`, `.grow`): transparent, `--r-ctl` radius, 6px side margin, hover `--hover`, active `--accent-soft` (sidebar branches differ, see Sidebar branches).
+- **Tree / list row** (`.tnode`, `.frow`, `.grow`): transparent, `--r-ctl` radius, 6px side margin, hover `--hover` (`--hover-row` in the sidebar), active `--accent-soft` (sidebar branches differ, see Sidebar branches).
 - **Logo and favicon**: an original basilisk/dragon skull head with circuit-trace antlers (the project mascot), flat teal ramp (`#1f6e67` > `#3cb5a8` > `#7fe3d6`) with a violet (`#b794f6`) and an amber (`#ffbe46`) circuit node, on a dark rounded tile (`#15161a`, 1px `#2a2b31` border). Never use a real person or a film/game character. Files: `rebasilisk-logo-128.png` (rail logo, shown at 40px in `.logo-img`, 10px radius), `rebasilisk-favicon-32.png` and `rebasilisk-favicon-16.png` (head only, no tile, transparent). The page embeds them as data URIs (`<link rel="icon">`, `<img class="logo-img">`) because `server.py` only serves `/`; if you change the art, regenerate the PNGs and re-embed them.
 - **Icons**: always inline SVG (`viewBox 0 0 24 24`, `fill:none; stroke:currentColor; stroke-width:1.6-1.7`, round caps), 16px in toolbar buttons (`.tbtn .ic`), 18px in the rail. Never use text glyphs like `⟳ ↓ ⎇` as icons: each font draws them at a different size.
 - **Button** (`.btn`, `.tbtn`): `--panel2` fill, 1px `--line`, 6px radius, icon in `--accent-fg` beside the label (row layout, not stacked). Hover `--raised` + `--line-strong`.
