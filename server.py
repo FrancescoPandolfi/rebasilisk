@@ -9,6 +9,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import webbrowser
@@ -300,13 +301,17 @@ def split_remote(url):
     return host, re.sub(r"\.git$", "", path.strip("/"))
 
 
+def remote_place():
+    # Runs under the lock: name, host and path of the repo's remote (origin, else the first one); host is None without one.
+    names = git("remote", check=False).split()
+    name = "origin" if "origin" in names else names[0] if names else ""
+    url = git("remote", "get-url", name, check=False).strip() if name else ""
+    return (name,) + split_remote(url)
+
+
 def remote_info(email):
     # Runs under the lock: host and path of the repo's remote, plus one commit by this author.
-    url = git("remote", "get-url", "origin", check=False).strip()
-    if not url:
-        names = git("remote", check=False).split()
-        url = git("remote", "get-url", names[0], check=False).strip() if names else ""
-    host, path = split_remote(url)
+    _, host, path = remote_place()
     if not host:
         return None
     sha = git("log", "-n1", "--all", "--fixed-strings", "--author=" + email, "--format=%H", check=False).strip()
@@ -423,6 +428,64 @@ def avatar_for(repo, email, name=""):
             failed = True
     AVATARS[key] = (now + (86400 if result and not failed else 600), result)
     return result
+
+
+# ---------- pull requests (GitHub) / merge requests (GitLab) ----------
+def pull_row(x, gh):
+    # the two forges name the same things differently; sha = tip of the source branch, fork = it lives in another repository
+    if gh:
+        head, base = x.get("head") or {}, x.get("base") or {}
+        row = {"n": x.get("number"), "url": x.get("html_url"), "author": (x.get("user") or {}).get("login"),
+               "source": head.get("ref"), "target": base.get("ref"), "sha": head.get("sha"),
+               "fork": (head.get("repo") or {}).get("id") != (base.get("repo") or {}).get("id")}
+    else:
+        row = {"n": x.get("iid"), "url": x.get("web_url"), "author": (x.get("author") or {}).get("username"),
+               "source": x.get("source_branch"), "target": x.get("target_branch"), "sha": x.get("sha"),
+               "fork": x.get("source_project_id") != x.get("target_project_id")}
+    if not re.match(r"https?://", row["url"] or ""):      # the page opens it: never another scheme
+        row["url"] = ""
+    title, draft = x.get("title") or "", bool(x.get("draft"))
+    if draft:      # GitLab repeats it in the title; the row has a tag for it
+        title = re.sub(r"^\s*(draft:|\[draft\]|\(draft\))\s*", "", title, flags=re.I) or title
+    return dict(row, title=title, draft=draft)
+
+
+def pulls_for(repo):
+    # The open ones of the repo's remote, last updated first (100 at most). A failure is part of the answer (note): the sidebar shows it.
+    remote, host, path = call_repo(repo, lambda p: remote_place(), {})   # lock released before any network call
+    gh = host == "github.com"
+    what = "pull requests" if gh or not host else "merge requests"
+    out = {"kind": "mr" if what[0] == "m" else "pr", "remote": remote, "items": [], "note": "", "connect": False}
+    if not host:
+        out["note"] = "No remote server"
+        return out
+    auth = auth_headers(host)
+    if gh:
+        url = "https://api.github.com/repos/%s/pulls?state=open&sort=updated&direction=desc&per_page=100" % urllib.parse.quote(path)
+    else:
+        url = "https://%s/api/v4/projects/%s/merge_requests?state=opened&order_by=updated_at&per_page=100" % (host, urllib.parse.quote(path, safe=""))
+    try:
+        try:
+            data, _ = http_get(url, auth, limit=20000000)
+        except urllib.error.HTTPError as e:
+            if e.code != 401 or not auth:
+                raise
+            data, _ = http_get(url, limit=20000000)      # the saved credential is not valid for the API: a public project needs none
+        out["items"] = [pull_row(x, gh) for x in json.loads(data)]
+    except urllib.error.HTTPError as e:
+        if e.code == 429 or (e.code == 403 and e.headers.get("X-RateLimit-Remaining") == "0"):
+            out["note"] = "%s: too many requests, try again later" % host
+            out["connect"] = not auth
+        elif e.code in (401, 403, 404):
+            out["note"] = ("%s does not show them to your account" if auth else "Connect %s to see the " + what) % host
+            out["connect"] = True
+        else:
+            out["note"] = "%s answered with error %d" % (host, e.code)
+    except OSError:
+        out["note"] = "Cannot reach %s" % host
+    except (ValueError, AttributeError):
+        out["note"] = "%s does not answer like %s" % (host, "GitHub" if gh else "GitLab")
+    return out
 
 
 def checkout(body):
@@ -1184,7 +1247,10 @@ def integration_remove(body):
 
 
 GLOBAL_GET = {"/api/repos": lambda p: list_repos()}
-UNLOCKED_GET = {"/api/integrations": lambda p: integrations()}      # these do network calls: they lock only what they touch
+UNLOCKED_GET = {      # these do network calls: they lock only what they touch
+    "/api/integrations": lambda p: integrations(),
+    "/api/pulls": lambda p: pulls_for(p.get("repo")),
+}
 GLOBAL_POST = {
     "/api/open": lambda p: open_repo(p.get("path")),
     "/api/close": lambda p: close_repo(p.get("path")),

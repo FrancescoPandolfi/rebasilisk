@@ -55,6 +55,7 @@ input, textarea, [contenteditable] { -webkit-user-select:text; user-select:text;
 .empty-state { padding:40px 16px; color:var(--muted); text-align:center;
   background-image:radial-gradient(circle, #ffffff12 1px, transparent 1.2px); background-size:14px 14px; min-height:160px; }
 .none { padding:4px 12px 6px 34px; color:var(--faint); font-size:11.5px; }
+.none .btn { color:var(--text); }
 
 /* app shell: panels float on the canvas with a gutter */
 .shell { display:flex; height:100vh; }
@@ -647,8 +648,8 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp
 const LANES = ["#6aa9ff","#4cc38a","#e8a13a","#f0566a","#b794f6","#3cb5a8","#ff8a9b","#d2b4ff"];
 const GLOBAL = ["/api/repos", "/api/open", "/api/close", "/api/pick", "/api/workspace-create", "/api/workspace-switch", "/api/workspace-rename", "/api/workspace-delete", "/api/integrations", "/api/integration-set", "/api/integration-remove"];
 const state = { repo: null, logRef: null, sel: null, status: null, extras: {stashes:[], tags:[], worktrees:[]}, branches: [],
-                collapsed: new Set(), filter: "", title: "", selB: new Set(), anchorB: null, focusTag: null, fileSel: null };
-const ACC_KEYS = ["local", "remote", "stash", "tags", "worktrees"];
+                collapsed: new Set(), filter: "", title: "", selB: new Set(), anchorB: null, focusRef: null, fileSel: null };
+const ACC_KEYS = ["local", "remote", "stash", "tags", "worktrees", "pulls"];
 state.accH = {};
 try {
   const open = JSON.parse(localStorage.getItem("accOpen") || '["local"]');
@@ -775,7 +776,7 @@ async function switchRepo(path) {
   const s = saved[path] || {};
   state.logRef = s.logRef || null;
   state.sel = s.sel || null;
-  state.fileSel = null; state.focusTag = null;
+  state.fileSel = null; state.focusRef = null;
   state.title = s.title || "";
   state.status = null; state.branches = []; state.extras = {stashes:[], tags:[], worktrees:[]};
   localStorage.setItem("activeRepo:" + activeWs, path);
@@ -859,13 +860,51 @@ async function refreshAll(poll) {
       closeGoneDiff();
       if (state.sel && state.sel.kind === "wip") renderWipDetails();
     }
+    loadPulls(poll === true ? 300000 : 120000);      // not awaited: the network must not hold up the rest
     await loadLog(state.logRef, same);
   } catch (e) {
     toast(e.message);
   }
 }
 
-/* ---------- sidebar: local / remote trees, stashes, tags ---------- */
+/* ---------- open pull requests (GitHub) / merge requests (GitLab) ---------- */
+const PULLS = new Map();      // repository -> {at, busy, data}
+const pullsData = () => (PULLS.get(state.repo) || {}).data || null;
+const pullNo = p => (pullsData().kind === "mr" ? "!" : "#") + p.n;
+const pullOf = n => ((pullsData() || {}).items || []).find(p => String(p.n) === n);
+
+// asks the forge again only when the last answer is older than maxAge (ms)
+async function loadPulls(maxAge) {
+  const repo = state.repo;
+  if (!repo) return;
+  if (!PULLS.has(repo)) PULLS.set(repo, {at: 0, busy: false, data: null});
+  const e = PULLS.get(repo);
+  if (e.busy || Date.now() - e.at < maxAge) return;
+  e.busy = true;
+  let data;
+  try { data = await api("/api/pulls"); } catch (err) { data = {kind: "pr", items: [], note: err.message}; }
+  const same = JSON.stringify(data) === JSON.stringify(e.data);
+  Object.assign(e, {at: Date.now(), busy: false, data});
+  if (!same && state.repo === repo) renderSidebar();
+}
+
+function pullRow(p) {
+  const tip = `${pullNo(p)} ${p.title}\n${p.source} \u2192 ${p.target}${p.fork ? " (from a fork)" : ""}\nby ${p.author || "?"}\n(click to show its commit, double-click to open it in the browser)`;
+  return `<div class="tnode${state.focusRef === "pr:" + p.n ? " active" : ""}" data-pr="${esc(p.n)}" style="padding-left:10px" title="${esc(tip)}"><span class="bdot">${BI.pull}</span><span class="muted">${esc(pullNo(p))}</span><span class="lname">${esc(p.title)}</span>${p.draft ? '<span class="wt-tag">draft</span>' : ""}</div>`;
+}
+
+function pullsSection() {
+  const d = pullsData();
+  const body = !d ? '<div class="none">Loading...</div>'
+    : d.note ? `<div class="none">${esc(d.note)}</div>${d.connect ? '<div class="none"><button class="btn" id="prConnect">Integrations...</button></div>' : ""}`
+    : d.items.map(pullRow).join("");
+  return section("pulls", d && d.kind === "mr" ? "Merge requests" : "Pull requests", d ? d.items.length : 0, body, pullsCount());
+}
+const pullsCount = () => { const d = pullsData(); return !d || d.note ? "\u2013" : d.items.length >= 100 ? "100+" : d.items.length; };
+
+function openPull(p) { if (p.url) window.open(p.url, "_blank", "noopener"); }
+
+/* ---------- sidebar: local / remote trees, stashes, tags, worktrees, pull requests ---------- */
 function renderSidebar() {
   const keep = {};
   document.querySelectorAll(".acc-b[data-body]").forEach(el => keep[el.dataset.body] = el.scrollTop);
@@ -874,7 +913,8 @@ function renderSidebar() {
   if (document.querySelector(".layout").classList.contains("side-compact")) {
     const cell = (k, label, n) => `<button class="sc-cell" data-sc="${k}" title="${label}: ${n}"><b>${n}</b><span>${label}</span></button>`;
     $("#side").innerHTML = cell("local", "Local", local.length) + cell("remote", "Remote", remote.length) +
-      cell("stash", "Stash", ex.stashes.length) + cell("tags", "Tags", ex.tags.length) + cell("worktrees", "Trees", (ex.worktrees || []).length);
+      cell("stash", "Stash", ex.stashes.length) + cell("tags", "Tags", ex.tags.length) + cell("worktrees", "Trees", (ex.worktrees || []).length) +
+      cell("pulls", pullsData() && pullsData().kind === "mr" ? "MRs" : "PRs", pullsCount());
     return;
   }
   $("#side").innerHTML =
@@ -883,16 +923,18 @@ function renderSidebar() {
     section("stash", "Stashes", ex.stashes.length, ex.stashes.map(s =>
       `<div class="tnode" data-stash="${esc(s.sha)}" style="padding-left:24px" title="${esc(s.subject)}  (right click to apply or delete)"><span class="fold-ic">≡</span><span class="lname">${esc(s.subject || s.ref)}</span></div>`).join("")) +
     section("tags", "Tags", ex.tags.length, ex.tags.map(t =>
-      `<div class="tnode tag${state.focusTag === t.name ? " active" : ""}" data-tag="${esc(t.name)}" style="padding-left:10px" title="${esc(t.name)}  (click to show its commit)"><span class="bdot">${RB_ICON.tag}</span><span class="lname">${esc(t.name)}</span></div>`).join("")) +
+      `<div class="tnode tag${state.focusRef === "tag:" + t.name ? " active" : ""}" data-tag="${esc(t.name)}" style="padding-left:10px" title="${esc(t.name)}  (click to show its commit)"><span class="bdot">${RB_ICON.tag}</span><span class="lname">${esc(t.name)}</span></div>`).join("")) +
     section("worktrees", "Worktrees", (ex.worktrees || []).length, (ex.worktrees || []).map(w =>
-      `<div class="tnode wt${w.current ? " current" : ""}" data-wt="${esc(w.path)}" style="padding-left:10px" title="${esc(w.path)}  (click to open, right click for more)"><span class="bdot">${BI.tree}</span><span class="lname">${esc(w.branch || (w.sha ? "detached " + w.sha : "(bare)"))}</span>${w.main ? '<span class="wt-tag">main</span>' : ""}${w.dirty ? '<span class="wt-dirty" title="Uncommitted changes"></span>' : ""}</div>`).join(""));
+      `<div class="tnode wt${w.current ? " current" : ""}" data-wt="${esc(w.path)}" style="padding-left:10px" title="${esc(w.path)}  (click to open, right click for more)"><span class="bdot">${BI.tree}</span><span class="lname">${esc(w.branch || (w.sha ? "detached " + w.sha : "(bare)"))}</span>${w.main ? '<span class="wt-tag">main</span>' : ""}${w.dirty ? '<span class="wt-dirty" title="Uncommitted changes"></span>' : ""}</div>`).join("")) +
+    pullsSection();
   document.querySelectorAll(".acc-b[data-body]").forEach(el => { if (keep[el.dataset.body]) el.scrollTop = keep[el.dataset.body]; });
 }
 
-function section(key, label, count, body) {
+// badge = what the counter shows when it is not the plain count
+function section(key, label, count, body, badge) {
   const closed = state.collapsed.has("sec:" + key);
   const h = !closed && count && state.accH[key] ? ` style="height:${state.accH[key]}px;flex:none"` : "";
-  return `<div class="acc${closed ? "" : " open"}${count ? "" : " empty"}" data-k="${key}"${h}><div class="sec-h" data-sec="${key}"><span class="caret">${closed ? "▸" : "▾"}</span><span>${label}</span><span class="cnt">${count}</span></div>` +
+  return `<div class="acc${closed ? "" : " open"}${count ? "" : " empty"}" data-k="${key}"${h}><div class="sec-h" data-sec="${key}"><span class="caret">${closed ? "▸" : "▾"}</span><span>${label}</span><span class="cnt">${badge == null ? count : badge}</span></div>` +
     (closed ? "" : `<div class="acc-b" data-body="${key}">${body || '<div class="none">None</div>'}</div>` +
       (count ? `<div class="acc-rs" data-rs="${key}" title="Drag to resize, double-click to reset"></div>` : "")) + `</div>`;
 }
@@ -931,6 +973,7 @@ function renderTree(node, depth, remote) {
 }
 
 const BI = {
+  pull: '<svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><path d="M6 7v10M18 17V9a3 3 0 0 0-3-3h-4M13.5 3.5L11 6l2.5 2.5"/></svg>',
   tree: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M6.5 10v4a3 3 0 0 0 3 3H14"/></svg>',
   folder: '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
   folderOpen: '<svg viewBox="0 0 24 24"><path d="M3 18V6a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v2M3 18l2.5-7.5A2 2 0 0 1 7.4 9H21a1 1 0 0 1 1 1.3L19.6 17a2 2 0 0 1-1.9 1.4H3z"/></svg>',
@@ -1068,6 +1111,7 @@ function abHTML(b) {
     state.collapsed.delete("sec:" + c.dataset.sc);
     try { localStorage.setItem("accOpen", JSON.stringify(ACC_KEYS.filter(k => !state.collapsed.has("sec:" + k)))); } catch (e2) {}
     set(false);
+    if (c.dataset.sc === "pulls") loadPulls(30000);
   });
   let on = false;
   try { on = !!localStorage.getItem("sideCompact"); } catch (e) {}
@@ -1149,6 +1193,7 @@ function toggle(key) {
     try { localStorage.setItem("accOpen", JSON.stringify(ACC_KEYS.filter(k => !state.collapsed.has("sec:" + k)))); } catch (e) {}
   }
   renderSidebar();
+  if (key === "sec:pulls" && !state.collapsed.has(key)) loadPulls(30000);
 }
 
 /* ---------- commit graph ---------- */
@@ -1676,7 +1721,7 @@ document.addEventListener("click", async e => {
     await (bd.dataset.blocal === "1" ? checkoutBranch(name, false) : checkoutBranch(bd.dataset.bremote + "/" + name, true));
     if (!state.branches.some(b => !b.remote && b.name === name && b.current)) return;     // the checkout failed
     // show it in the sidebar like a click there: selected, with its Local section and folders open
-    state.selB = new Set([name]); state.anchorB = name; state.focusBranch = name; state.focusTag = null;
+    state.selB = new Set([name]); state.anchorB = name; state.focusBranch = name; state.focusRef = null;
     state.collapsed.delete("sec:local");
     let p = "";
     for (const part of name.split("/").slice(0, -1)) { p = p ? p + "/" + part : part; state.collapsed.delete("l:" + p); }
@@ -1740,6 +1785,10 @@ document.addEventListener("click", async e => {
   const wt = t.closest(".wt[data-wt]");
   if (wt) return wt.classList.contains("current") ? undefined : openPath(wt.dataset.wt);
 
+  const pr = t.closest(".tnode[data-pr]"), pull = pr && pullOf(pr.dataset.pr);
+  if (pull) return e.detail === 2 ? openPull(pull) : e.detail > 2 ? undefined : focusPull(pull);
+  if (t.closest("#prConnect")) return $("#railInt").click();
+
   const sec = t.closest("[data-sec]");
   if (sec) return toggle("sec:" + sec.dataset.sec);
 
@@ -1800,31 +1849,41 @@ function multiSelect(name, range) {
     s.has(name) ? s.delete(name) : s.add(name);
     state.selB = s; state.anchorB = name;
   }
-  state.focusBranch = null; state.focusTag = null;
+  state.focusBranch = null; state.focusRef = null;
   renderSidebar();
 }
 
 // One click on a branch: the graph stays complete; scroll to the branch tip, select and flash it.
 async function focusBranch(leaf) {
   const name = leaf.dataset.name;
-  state.focusBranch = name; state.focusTag = null;
+  state.focusBranch = name; state.focusRef = null;
   renderSidebar();
   const b = state.branches.find(x => x.name === name);
-  if (b) await revealCommit(b.sha, "The tip of " + name);
+  if (b) await revealCommit(b.sha, "The tip of " + name + OLDER);
 }
 
 // One click on a tag does the same with the tagged commit; branch and tag selections replace each other.
 async function focusTag(name) {
-  state.focusTag = name; state.focusBranch = null; state.selB = new Set(); state.anchorB = null;
+  state.focusRef = "tag:" + name; state.focusBranch = null; state.selB = new Set(); state.anchorB = null;
   renderSidebar();
   const g = state.extras.tags.find(x => x.name === name);
   // tags are often older than the graph: then show at least the commit's details
-  if (g && !await revealCommit(g.sha, "The commit of " + name)) await selectCommit(g.sha, g.sha.slice(0, 7), name);
+  if (g && !await revealCommit(g.sha, "The commit of " + name + OLDER)) await selectCommit(g.sha, g.sha.slice(0, 7), name);
 }
 
-async function revealCommit(sha, what) {
+// Same for a pull request, with the tip of its branch: only what has been fetched is in the graph.
+async function focusPull(p) {
+  state.focusRef = "pr:" + p.n; state.focusBranch = null; state.selB = new Set(); state.anchorB = null;
+  renderSidebar();
+  await revealCommit(p.sha || "?", p.fork ? pullNo(p) + " comes from a fork: its commits are not in this repository"
+    : "The latest commit of " + pullNo(p) + " is not in the graph: try Fetch All");
+}
+
+const OLDER = " is older than the commits shown (latest 400)";
+// missing = the message when that commit has no row in the graph
+async function revealCommit(sha, missing) {
   const row = [...document.querySelectorAll(".grow.commit")].find(el => el.dataset.sha.startsWith(sha));
-  if (!row) { toast(what + " is older than the commits shown (latest 400)"); return false; }
+  if (!row) { toast(missing); return false; }
   await selectCommit(row.dataset.sha, row.dataset.short, row.dataset.subject);
   const el = document.querySelector(`.grow.commit[data-sha="${row.dataset.sha}"]`) || row;
   el.scrollIntoView({block: "center", behavior: "smooth"});
@@ -1945,6 +2004,7 @@ document.addEventListener("keydown", e => {
 (function () {
   const IC = {
     checkout: '<path d="M5 12l4 4 10-10"/>',
+    open: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
     minus: '<path d="M5 12h14"/>',
     ignore: '<path d="M4 4l16 16M10 6.3A9.6 9.6 0 0 1 12 6c5 0 8 4 9 6a15 15 0 0 1-2.6 3.4M6.5 7.6A14 14 0 0 0 3 12c1 2 4 6 9 6a9.5 9.5 0 0 0 4-.9M10 10a3 3 0 0 0 4 4"/>',
     stash: '<path d="M4 13l3-8h10l3 8v6H4zM4 13h5a3 3 0 0 0 6 0h5"/>',
@@ -1997,6 +2057,19 @@ document.addEventListener("keydown", e => {
         try { await post("/api/worktree-remove", {path: w.path, force: true}); toast("Worktree removed"); await refreshAll(); }
         catch (err) { toast(plainErr(err.message)); }
       }}
+    ];
+  }
+
+  function pullActions(p) {
+    const local = !p.fork && state.branches.some(b => !b.remote && b.name === p.source);
+    const remote = pullsData().remote + "/" + p.source;
+    const here = local || (!p.fork && state.branches.some(b => b.remote && b.name === remote));
+    return [
+      {h: pullNo(p) + " " + p.title},
+      {ic: "open", t: "Open in the browser", off: !p.url, f: () => openPull(p)},
+      {ic: "checkout", t: "Checkout " + p.source, off: !here || state.branches.some(b => b.current && b.name === p.source),
+        f: () => local ? checkoutBranch(p.source, false) : checkoutBranch(remote, true)},
+      {ic: "copy", t: "Copy link", off: !p.url, f: () => navigator.clipboard.writeText(p.url).then(() => toast("Copied the link"))}
     ];
   }
 
@@ -2150,6 +2223,13 @@ document.addEventListener("keydown", e => {
       if (w) show(wtActions(w), e);
       return;
     }
+    const prRow = e.target.closest("#side [data-pr]");
+    if (prRow) {
+      e.preventDefault();
+      const p = pullOf(prRow.dataset.pr);
+      if (p) show(pullActions(p), e);
+      return;
+    }
     const stRow = e.target.closest("#side [data-stash]");
     if (stRow) {
       e.preventDefault();
@@ -2174,7 +2254,7 @@ document.addEventListener("keydown", e => {
     e.preventDefault();
     const name = leaf.dataset.name;
     if (e.ctrlKey && e.button === 0) { close(); return multiSelect(name, e.shiftKey); }   // ctrl-click on macOS = toggle, not a menu
-    if (!state.selB.has(name)) { state.selB = new Set([name]); state.anchorB = name; state.focusBranch = name; state.focusTag = null; renderSidebar(); }
+    if (!state.selB.has(name)) { state.selB = new Set([name]); state.anchorB = name; state.focusBranch = name; state.focusRef = null; renderSidebar(); }
     const sel = state.branches.filter(b => state.selB.has(b.name));
     if (!sel.length) return;
     show(build(sel), e);
@@ -2247,7 +2327,7 @@ document.addEventListener("keydown", e => {
   pop.addEventListener("click", async e => {
     const rm = e.target.closest("[data-rm]");
     if (rm) {
-      try { const r = await post("/api/integration-remove", {host: rm.dataset.rm}); await render(r.hosts, "", false, r.auto); }
+      try { const r = await post("/api/integration-remove", {host: rm.dataset.rm}); loadPulls(0); await render(r.hosts, "", false, r.auto); }
       catch (err) { msg(err.message, "err"); }
       return;
     }
@@ -2257,6 +2337,7 @@ document.addEventListener("keydown", e => {
     msg("Testing…");
     try {
       const r = await post("/api/integration-set", {host, token});
+      loadPulls(0);
       await render(r.hosts, "", false, r.auto);
       msg("Connected as " + r.user + ".", "ok");
     } catch (err) { msg(err.message, "err"); }
@@ -2324,6 +2405,7 @@ async function runOp(path, busy, done, body) {
     toast(busy);
     const r = await post(path, body);
     toast(r.conflicts ? conflictMsg(r) : done);
+    if (path === "/api/pull") loadPulls(0);      // every fetch and pull also refreshes the pull requests
     await refreshAll();
     if (r.conflicts && window.openConflicts) openConflicts();
   } catch (e) { toast(e.message); }

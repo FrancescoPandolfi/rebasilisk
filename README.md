@@ -39,7 +39,7 @@ While developing, use the browser version instead: run `python3 server.py` and o
 - **Commit graph**: lanes, merge curves, author avatars and branch and tag badges, with the uncommitted changes on top
 - **Diffs**: per commit or per file, collapsible hunks, syntax colours, image previews
 - **Stage and commit**: pick files with a checkbox, write the message, commit or amend, discard changes
-- **Branches**: searchable picker and sidebar with local and remote branches, tags, stashes and worktrees; create, rename, delete, check out, reset to upstream
+- **Branches**: searchable picker and sidebar with local and remote branches, tags, stashes, worktrees and open pull or merge requests; create, rename, delete, check out, reset to upstream
 - **Merge and rebase** from the branch menu, with a conflict editor to resolve conflicts, then continue or abort
 - **Sync**: fetch, push, and pull as merge, fast-forward only or rebase (you choose the default)
 - **Workspaces**: named sets of repositories, one tab per repository
@@ -47,7 +47,7 @@ While developing, use the browser version instead: run `python3 server.py` and o
 
 Authors follow git's `.mailmap` (the repo's own file, or `mailmap.file` in your git config), so someone who commits under a personal email can be mapped to their work identity and its photo.
 
-Everything runs on your machine. The server only talks to git and, for author photos, to the forge of the repository (GitHub or your GitLab host) and optionally Gravatar.
+Everything runs on your machine. The server only talks to git and, for author photos and the list of open pull requests, to the forge of the repository (GitHub or your GitLab host), and optionally to Gravatar.
 
 ## Settings (environment variables)
 
@@ -55,7 +55,7 @@ Everything runs on your machine. The server only talks to git and, for author ph
 |---|---|
 | `PORT` | server port (default 8765) |
 | `NO_BROWSER=1` | do not open the browser on start |
-| `REBASILISK_GITLAB_TOKEN` or `GITLAB_TOKEN` | token for the GitLab avatar API when your instance requires sign-in |
+| `REBASILISK_GITLAB_TOKEN` or `GITLAB_TOKEN` | token for the GitLab API (author photos, merge requests) when your instance requires sign-in |
 | `REBASILISK_ALLOW_GRAVATAR=0` | turn off the Gravatar fallback (it sends a SHA-256 hash of the author's email to gravatar.com) |
 
 ## For contributors and agents
