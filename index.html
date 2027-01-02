@@ -268,10 +268,10 @@ select { background:var(--canvas); border:1px solid var(--line); border-radius:v
 .caret { width:10px; flex:none; color:var(--faint); font-size:10px; text-align:center; }
 .tnode { display:flex; align-items:center; gap:7px; height:26px; padding-right:8px; margin:0 6px; border-radius:var(--r-ctl); cursor:pointer; white-space:nowrap; min-width:0; }
 .tnode:hover { background:var(--hover); }
-.tnode.active { background:var(--accent-soft); color:var(--accent-fg); }
+.tnode.active { background:var(--raised); }
 .tnode.folder { color:var(--text2); }
 .tnode.current { color:var(--accent-fg); }
-.tnode.current.active { background:var(--accent-soft); }
+.tnode.leaf.current { background:var(--accent-soft); }
 .tnode.current .lname { font-weight:700; }
 .tnode.remote .lname { color:var(--muted); }
 .ab { margin-left:auto; display:flex; gap:6px; flex:none; font-size:11px; font-weight:600; font-variant-numeric:tabular-nums; }
