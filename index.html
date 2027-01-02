@@ -647,7 +647,7 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp
 const LANES = ["#6aa9ff","#4cc38a","#e8a13a","#f0566a","#b794f6","#3cb5a8","#ff8a9b","#d2b4ff"];
 const GLOBAL = ["/api/repos", "/api/open", "/api/close", "/api/pick", "/api/workspace-create", "/api/workspace-switch", "/api/workspace-rename", "/api/workspace-delete", "/api/integrations", "/api/integration-set", "/api/integration-remove"];
 const state = { repo: null, logRef: null, sel: null, status: null, extras: {stashes:[], tags:[], worktrees:[]}, branches: [],
-                collapsed: new Set(), filter: "", title: "", selB: new Set(), anchorB: null, fileSel: null };
+                collapsed: new Set(), filter: "", title: "", selB: new Set(), anchorB: null, focusTag: null, fileSel: null };
 const ACC_KEYS = ["local", "remote", "stash", "tags", "worktrees"];
 state.accH = {};
 try {
@@ -775,7 +775,7 @@ async function switchRepo(path) {
   const s = saved[path] || {};
   state.logRef = s.logRef || null;
   state.sel = s.sel || null;
-  state.fileSel = null;
+  state.fileSel = null; state.focusTag = null;
   state.title = s.title || "";
   state.status = null; state.branches = []; state.extras = {stashes:[], tags:[], worktrees:[]};
   localStorage.setItem("activeRepo:" + activeWs, path);
@@ -883,7 +883,7 @@ function renderSidebar() {
     section("stash", "Stashes", ex.stashes.length, ex.stashes.map(s =>
       `<div class="tnode" data-stash="${esc(s.sha)}" style="padding-left:24px" title="${esc(s.subject)}  (right click to apply or delete)"><span class="fold-ic">≡</span><span class="lname">${esc(s.subject || s.ref)}</span></div>`).join("")) +
     section("tags", "Tags", ex.tags.length, ex.tags.map(t =>
-      `<div class="tnode" style="padding-left:24px"><span class="fold-ic">◆</span><span class="lname">${esc(t)}</span></div>`).join("")) +
+      `<div class="tnode tag${state.focusTag === t.name ? " active" : ""}" data-tag="${esc(t.name)}" style="padding-left:10px" title="${esc(t.name)}  (click to show its commit)"><span class="bdot">${RB_ICON.tag}</span><span class="lname">${esc(t.name)}</span></div>`).join("")) +
     section("worktrees", "Worktrees", (ex.worktrees || []).length, (ex.worktrees || []).map(w =>
       `<div class="tnode wt${w.current ? " current" : ""}" data-wt="${esc(w.path)}" style="padding-left:10px" title="${esc(w.path)}  (click to open, right click for more)"><span class="bdot">${BI.tree}</span><span class="lname">${esc(w.branch || (w.sha ? "detached " + w.sha : "(bare)"))}</span>${w.main ? '<span class="wt-tag">main</span>' : ""}${w.dirty ? '<span class="wt-dirty" title="Uncommitted changes"></span>' : ""}</div>`).join(""));
   document.querySelectorAll(".acc-b[data-body]").forEach(el => { if (keep[el.dataset.body]) el.scrollTop = keep[el.dataset.body]; });
@@ -1676,7 +1676,7 @@ document.addEventListener("click", async e => {
     await (bd.dataset.blocal === "1" ? checkoutBranch(name, false) : checkoutBranch(bd.dataset.bremote + "/" + name, true));
     if (!state.branches.some(b => !b.remote && b.name === name && b.current)) return;     // the checkout failed
     // show it in the sidebar like a click there: selected, with its Local section and folders open
-    state.selB = new Set([name]); state.anchorB = name; state.focusBranch = name;
+    state.selB = new Set([name]); state.anchorB = name; state.focusBranch = name; state.focusTag = null;
     state.collapsed.delete("sec:local");
     let p = "";
     for (const part of name.split("/").slice(0, -1)) { p = p ? p + "/" + part : part; state.collapsed.delete("l:" + p); }
@@ -1757,6 +1757,9 @@ document.addEventListener("click", async e => {
     return focusBranch(leaf);
   }
 
+  const tg = t.closest(".tnode[data-tag]");
+  if (tg) return focusTag(tg.dataset.tag);
+
   const cm = t.closest(".grow.commit");
   if (cm) return selectCommit(cm.dataset.sha, cm.dataset.short, cm.dataset.subject);
 
@@ -1797,24 +1800,37 @@ function multiSelect(name, range) {
     s.has(name) ? s.delete(name) : s.add(name);
     state.selB = s; state.anchorB = name;
   }
-  state.focusBranch = null;
+  state.focusBranch = null; state.focusTag = null;
   renderSidebar();
 }
 
 // One click on a branch: the graph stays complete; scroll to the branch tip, select and flash it.
 async function focusBranch(leaf) {
   const name = leaf.dataset.name;
-  state.focusBranch = name;
+  state.focusBranch = name; state.focusTag = null;
   renderSidebar();
   const b = state.branches.find(x => x.name === name);
-  if (!b) return;
-  const row = [...document.querySelectorAll(".grow.commit")].find(el => el.dataset.sha.startsWith(b.sha));
-  if (!row) { toast("The tip of " + name + " is older than the commits shown (latest 400)"); return; }
+  if (b) await revealCommit(b.sha, "The tip of " + name);
+}
+
+// One click on a tag does the same with the tagged commit; branch and tag selections replace each other.
+async function focusTag(name) {
+  state.focusTag = name; state.focusBranch = null; state.selB = new Set(); state.anchorB = null;
+  renderSidebar();
+  const g = state.extras.tags.find(x => x.name === name);
+  // tags are often older than the graph: then show at least the commit's details
+  if (g && !await revealCommit(g.sha, "The commit of " + name)) await selectCommit(g.sha, g.sha.slice(0, 7), name);
+}
+
+async function revealCommit(sha, what) {
+  const row = [...document.querySelectorAll(".grow.commit")].find(el => el.dataset.sha.startsWith(sha));
+  if (!row) { toast(what + " is older than the commits shown (latest 400)"); return false; }
   await selectCommit(row.dataset.sha, row.dataset.short, row.dataset.subject);
   const el = document.querySelector(`.grow.commit[data-sha="${row.dataset.sha}"]`) || row;
   el.scrollIntoView({block: "center", behavior: "smooth"});
   el.classList.add("flash");
   setTimeout(() => el.classList.remove("flash"), 1500);
+  return true;
 }
 
 async function checkoutBranch(name, remote) {
@@ -2158,7 +2174,7 @@ document.addEventListener("keydown", e => {
     e.preventDefault();
     const name = leaf.dataset.name;
     if (e.ctrlKey && e.button === 0) { close(); return multiSelect(name, e.shiftKey); }   // ctrl-click on macOS = toggle, not a menu
-    if (!state.selB.has(name)) { state.selB = new Set([name]); state.anchorB = name; state.focusBranch = name; renderSidebar(); }
+    if (!state.selB.has(name)) { state.selB = new Set([name]); state.anchorB = name; state.focusBranch = name; state.focusTag = null; renderSidebar(); }
     const sel = state.branches.filter(b => state.selB.has(b.name));
     if (!sel.length) return;
     show(build(sel), e);

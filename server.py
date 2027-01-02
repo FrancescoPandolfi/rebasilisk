@@ -236,7 +236,11 @@ def get_extras():
     for line in git("stash", "list", "--format=%gd%x1f%H%x1f%s", check=False).splitlines():
         name, sha, subject = line.split("\x1f", 2)
         stashes.append({"ref": name, "sha": sha, "subject": subject})
-    tags = [t for t in git("tag", "--sort=-creatordate", check=False).splitlines() if t]
+    tags = []   # sha = the tagged commit; *objectname is set for annotated tags only
+    for line in git("for-each-ref", "--sort=-creatordate", "--format=%(refname:strip=2)%1f%(objectname)%1f%(*objectname)",
+                    "refs/tags", check=False).splitlines():
+        name, obj, peeled = line.split("\x1f", 2)
+        tags.append({"name": name, "sha": peeled or obj})
     return {"stashes": stashes, "tags": tags, "worktrees": worktree_list()}
 
 
